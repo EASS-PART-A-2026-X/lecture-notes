@@ -350,11 +350,20 @@
         attrs: { "aria-label": `Inspect diagram ${idx + 1} in lightbox` }
       });
       zoomTrigger.addEventListener("click", () => openAt(idx, zoomTrigger));
+      const bar = el(
+        "div",
+        { className: "aisys-fig-bar" },
+        el("span", {
+          className: "aisys-fig-label",
+          textContent: `Diagram ${idx + 1} of ${figures.length} · Click image to zoom`
+        }),
+        zoomTrigger
+      );
       const scrollWrap = fig.querySelector(".diagram-scroll");
       if (scrollWrap) {
-        scrollWrap.after(zoomTrigger);
+        scrollWrap.before(bar);
       } else {
-        fig.append(zoomTrigger);
+        fig.prepend(bar);
       }
     });
   }

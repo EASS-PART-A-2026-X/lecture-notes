@@ -12,7 +12,7 @@
   <ol class="aisys-hero-steps">
     <li class="aisys-hero-step is-active" aria-current="page"><span class="aisys-step-num">1</span><span class="aisys-step-text"><strong>Build &amp; Serve</strong><small>Data, Weights, MoE &amp; KV</small></span></li>
     <li class="aisys-hero-step"><a href="ai-systems-02-rl-and-rollouts.html"><span class="aisys-step-num">2</span><span class="aisys-step-text"><strong>RL &amp; Rollouts</strong><small>GRPO, Lag &amp; Parity</small></span></a></li>
-    <li class="aisys-hero-step"><a href="ai-systems-03-environments-state-roadmap.html"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind Wall &amp; Finish Line</small></span></a></li>
+    <li class="aisys-hero-step"><a href="ai-systems-03-environments-state-roadmap.html"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind &amp; Finish</small></span></a></li>
   </ol>
 </nav>
 
@@ -61,6 +61,11 @@ Zero more: you still save `15` recipes per minute. The system as a whole can nev
 - **Context &amp; expert parallelism:** splitting very long prompts across GPUs (*context parallelism*) and placing different `MoE` experts on different GPUs (*expert parallelism*).
 - **Orthogonal (`R^T · R = I`), recurrent / delta rule, &amp; Chinchilla:** an *orthogonal* matrix rotates vectors without stretching or skewing them; a *recurrent* layer updates one fixed state per token using the *delta rule* (erase conflicts, then write new values); *Chinchilla* (`D ≈ 20 · N`) is the classic compute-optimal ratio of training tokens to weights.
 - **Sandboxes (`Firecracker` / `gVisor`) &amp; tenants:** isolated microVMs/user-space kernels that run untrusted code safely, keeping separate customers (*tenants*) strictly isolated.
+- **Powers &amp; scientific notation (`10^6`, `0.969^6`):** writing `10^6` just means multiplying `10` six times (`1,000,000`), and `0.969^6` means multiplying `0.969` six times (`≈ 0.828`, or `82.8%`).
+- **Big-O growth (`O(1)`, `O(T)`, `O(T^2)`):** how fast cost grows as prompt length `T` grows—`O(1)` stays flat (instant lookup), `O(T)` doubles when text doubles (like `KV` size), and `O(T^2)` jumps `4×` when text doubles (comparing every token to every earlier token).
+- **Scalar, vector, matrix, transpose (`ᵀ`), &amp; identity (`I`):** a *scalar* is one plain number (like `0.9`); a *vector* is one short list of numbers (like one token's notes); a *matrix* is a rectangular grid of numbers; adding `ᵀ` flips a horizontal list vertical so lengths multiply cleanly into scores; and `I` is the "do-nothing" diagonal identity matrix (`1`s on the diagonal, `0`s elsewhere).
+- **Frobenius norm (`||A − B||_F`) &amp; closed-form:** `||A − B||_F` simply measures the total squared error gap between grid `A` and grid `B` (like plain root-mean-square error summed over every cell); *closed-form* means one direct algebra formula finds the best rotation in a single calculation without running a training loop.
+- **Key (`K`), Value (`V`), &amp; kernel fusion:** each past token leaves a *Key* label ("what topic am I about?") and a *Value* summary ("what details I hold") inside the `KV` cache; *kernel fusion* packs several tiny GPU math steps into one faster GPU routine so memory is read once instead of three times.
 
 </details>
 
@@ -189,8 +194,65 @@ Try a tiny toy example on paper: `N = 1,000,000` weights (`10^6`) trained on `D 
 - `C ≈ 6 × 10^6 × 10^7 = 6 × 10^13` operations.
 - Now scale `N` to `70B` and `D` to `15T`—that is why pretraining needs thousands of GPUs, **checkpointable data loaders** (saving both weights *and* exact dataset position so a crash never re-trains on the same rows), and corruption detectors for faulty GPUs.
 
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · Training Compute Budget</span>
+  <code class="aisys-eq-formula">C ≈ 6 × N_active × D  (dense: N_active = N; Chinchilla: D ≈ 20 × N)</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> Total pretraining math is <code>6</code> times the weights actually woken up per token (<code>N_active</code>) times the total training tokens (<code>D</code>).</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `C`: total multiply-and-add operations across the whole training run.
+- `6`: roughly `2×` operations in the **forward pass** (guess the next token) + `4×` operations in the **backward pass** (compute error + weight nudges).
+- `N` &amp; `N_active`: total stored weights vs. weights used per token (`N_active = N` for dense models; much smaller for `MoE`).
+- `D`: total training tokens (`D ≈ 20 × N` is Chinchilla's compute-only optimum).
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **Toy dense model:** `N = 10^6` weights on `D = 10^7` tokens → `6 × 10^6 × 10^7 = 6 × 10^13` ops.
+- **Chinchilla vs. serving:** for `70B` weights, `D ≈ 20 × 70B = 1.4T` tokens—labs train to `15T+` so a smaller model is cheaper to serve.
+- **MoE savings (DeepSeek-V3):** `671B` total weights with `N_active = 37B` on `14.8T` tokens → `≈ 3.3 × 10^24` ops instead of `≈ 6.0 × 10^25` (`18×` savings!).
+
+</div>
+</div>
+</div>
+
 ### Worked-by-hand: why serving slows down as conversations grow
 When serving a user, [Visual inference engineering](inference-engineering.md) shows that **prefill** is compute-limited while **decode** is limited by how fast bytes move out of GPU memory: `P <= min(P_peak, B_memory × I)` (where `P_peak` is the GPU's peak math speed, `B_memory` is memory bandwidth in bytes/second, and `I` is math operations done per byte loaded). Each user also keeps a KV scratchpad of size `M_KV = 2 · L · T · H_KV · d_h · s` (the `2` is for storing both *key* and *value* notes, `L` is the number of model layers, `T` is the number of tokens in the conversation, `H_KV` is the number of attention heads, `d_h` is the size of each head, and `s` is bytes per number). Double `T` from `1,000` to `2,000` tokens, and `M_KV` immediately doubles!
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · Serving Roofline &amp; KV Scratchpad</span>
+  <code class="aisys-eq-formula">P ≤ min(P_peak, B_memory × I)   ·   M_KV = 2 × L × T × H_KV × d_h × s</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> Serving speed (<code>P</code>) hits whichever ceiling is lower—your GPU chef's chopping speed or the slow grocery cart bringing bytes from RAM—while your <code>KV</code> scratchpad grows linearly with prompt length <code>T</code>.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `P_peak` &amp; `B_memory`: the **kitchen chef's** top math speed vs. the **slow grocery cart's** memory bandwidth (bytes/sec).
+- `I`: math ops done per byte fetched—high in **prefill** (many tokens together), tiny in **decode** (one token per step).
+- `2 × L × T × H_KV × d_h × s`: `2` (Key + Value) × layers (`L`) × tokens (`T`) × KV heads (`H_KV`) × head size (`d_h`) × bytes (`s`).
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **Roofline wall:** with `P_peak = 100` ops/s, `B_memory = 10` bytes/s, and `I = 2` ops/byte → `min(100, 10 × 2) = 20` ops/s (cart-bound!).
+- **Tiny KV cache:** `2 × 2 layers × 10 tokens × 4 heads × 64 dims × 2 bytes = 20,480 bytes ≈ 20 KB`.
+- **Double the chat:** grow `T` from `10` to `20` tokens → `M_KV` doubles to `40,960 bytes ≈ 40 KB`.
+
+</div>
+</div>
+</div>
 
 > **Simpler is enough:** Keep prefill and decode on the same GPU workers when starting out. Only split them onto separate pools (disaggregation) when profiling proves long prompts are stalling live user typing enough to justify copying KV caches over the network.
 
@@ -216,8 +278,71 @@ Eight short ideas explain how 2025–2026 open models keep our `64,000`-token re
 2. **The attention wall (`O(T^2)`).** In causal attention, token `t` compares itself with all `t` tokens so far: `T · (T + 1) / 2` pairs per layer per head. At `T = 64,000` that is `≈ 2.05 billion` pairs, while the KV cache `M_KV` grows linearly with `T`.
 3. **DeepSeek `MLA`: compress the KV cache.** Plain multi-head attention stores a key and a value for every head: `2 · H · d_h` numbers per token per layer. `MLA` stores one compressed latent `c_KV` of width `d_c` plus a small position key of width `d_R`: `d_c + d_R` numbers. With DeepSeek-V3's settings (`H = 128`, `d_h = 128`, `d_c = 512`, `d_R = 64`): `32,768` vs `576` numbers—about `57×` smaller than plain multi-head attention with the same heads.
 4. **Sparse attention: read only what matters.** [Native Sparse Attention (`NSA`)](https://arxiv.org/abs/2502.11089) (research, February 2025) mixes three cheap views of the past: compressed block summaries, a few selected full-detail blocks, and a sliding local window. [DeepSeek-V3.2](https://arxiv.org/abs/2512.02556)'s *DeepSeek Sparse Attention* (`DSA`) uses a tiny FP8 "lightning indexer" to score past tokens, then runs full attention on only the top `k = 2,048`. At `T = 64,000`, the last token reads `2,048 / 64,000 = 3.2%` of the prompt, and total core-attention pairs drop from `≈ 2.05 billion` to `≈ 0.13 billion` (`≈ 16×` fewer; the saving grows as prompts get longer). The indexer still glances at every past token, but with far cheaper math.
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · Attention Pairs vs. Sparse Top-k &amp; MLA</span>
+  <code class="aisys-eq-formula">Dense pairs = T × (T + 1) / 2   ·   MLA: 2 × H × d_h → d_c + d_R</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> Full attention compares every token to all earlier tokens (<code>O(T^2)</code> pairs), while <code>DSA</code> reads only the top <code>k</code> matches and <code>MLA</code> compresses each token's <code>KV</code> notes into one small shared summary.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `T × (T + 1) / 2`: total token-to-token pairs across `T` tokens (`1 + 2 + … + T`).
+- `k`: past tokens kept per step by `DSA`'s cheap FP8 "lightning indexer" (`k = 2,048` in DeepSeek-V3.2).
+- `2 × H × d_h`: plain per-token `KV` numbers (`2` for Key + Value × heads `H` × head width `d_h`).
+- `d_c + d_R`: `MLA`'s shared compressed vector (`c_KV`) plus one small position key (`d_R`).
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **Tiny prompt (`T = 4`):** `1 + 2 + 3 + 4 = 10` pairs (`4 × 5 / 2`). Double `T` to `8` → `36` pairs (nearly `4×`!).
+- **64k repo (`T = 64,000`):** dense hits `≈ 2.05B` pairs; `DSA` (`k = 2,048`) drops core pairs to `≈ 0.13B` (`≈ 16×` fewer).
+- **MLA compression (DeepSeek-V3):** `2 × 128 × 128 = 32,768` numbers shrink to `512 + 64 = 576` numbers (`≈ 57×` smaller `KV`!).
+
+</div>
+</div>
+</div>
+
 5. **Kimi Linear (`KDA`): a fixed-size memory.** Instead of a KV list that grows with `T`, a [`KDA`](https://arxiv.org/abs/2510.26692) layer keeps one fixed-size matrix `S_t` and updates it every token with a gated *delta rule*: `S_t = (I − β_t · k_t · k_tᵀ) · Diag(α_t) · S_{t−1} + β_t · k_t · v_tᵀ`. Read it right to left: fade old memory channel by channel (`α_t`, each between `0` and `1`), erase whatever conflicts with the new key (`I − β_t · k_t · k_tᵀ`), then write the new key–value pair (`β_t · k_t · v_tᵀ`, where `β_t` is a step size). Kimi Linear interleaves `3` KDA layers with `1` full-attention `MLA` layer, so KV memory drops by up to `75%` (not to zero), with up to `6×` faster decoding at `1M` tokens reported.
+{:start="5"}
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · KDA Fixed-Size Memory Update</span>
+  <code class="aisys-eq-formula">S_t = (I − β_t · k_t · k_tᵀ) · Diag(α_t) · S_{t−1} + β_t · k_t · v_tᵀ</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> On each new token, update one fixed-size whiteboard <code>S_t</code> in three right-to-left steps: (1) fade old notes, (2) erase conflicts with the new topic <code>k_t</code>, and (3) write the new note <code>v_t</code>.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `S_{t−1}` → `S_t`: the fixed-size memory grid before and after token `t` (never grows with prompt length `T`!).
+- `Diag(α_t)`: channel-by-channel fade dial (`α_t` between `0` and `1` dims stale memories).
+- `I − β_t · k_t · k_tᵀ`: selective eraser—removes the part of old memory pointing along key `k_t` (`I` = keep unchanged; `ᵀ` flips a list vertical so lengths multiply).
+- `+ β_t · k_t · v_tᵀ`: writes step-size `β_t` of the new key–value pair (`k_t`, `v_t`).
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in (1-number whiteboard)**
+
+- Start with `old memory = 10` (`S_{t−1}`), fade `α_t = 0.9`, write step `β_t = 0.5`, unit key `k_t = 1`, new note `v_t = 20`.
+- **1. Fade:** `0.9 × 10 = 9.0`.
+- **2. Conflict-erase (`50%`):** `(1 − 0.5 × 1 × 1) × 9.0 = 4.5`.
+- **3. Write `50%` of new note `20`:** `4.5 + 0.5 × 1 × 20 = 4.5 + 10 = 14.5` → `S_t = 14.5`!
+
+</div>
+</div>
+</div>
+
 6. **DeepSeek `Engram`: look facts up instead of recomputing them.** [Engram](https://arxiv.org/abs/2601.07372) adds an `O(1)` hashed `N`-gram memory table that can live in cheap host CPU RAM, so GPU experts spend their compute on reasoning instead of memorized phrases.
+{:start="6"}
 
 <figure class="course-diagram course-diagram--wide">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Four ways modern models beat O(T squared) attention and KV-memory walls diagram, scroll horizontally">
@@ -234,7 +359,40 @@ Panel 1 shows Full Attention filling the entire lower-triangular `O(T^2)` grid (
 </details>
 
 7. **Kimi K2 `MuonClip`: stop training blow-ups.** Attention scores (logits) can explode and spike the loss. After each step, `QK-Clip` checks every head's largest score `S_max`. If it exceeds `τ = 100`, it computes `γ = τ / S_max` and multiplies that head's query and key weights (`W_Q`, `W_K`) by `√γ`, so their product shrinks by exactly `γ`. Toy example: `S_max = 400` → `γ = 0.25` → both weights × `0.5` → the score returns to `100`. [Kimi K2](https://arxiv.org/abs/2507.20534) reports training `1T` weights on `15.5T` tokens with zero loss spikes.
+{:start="7"}
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · MuonClip (QK-Clip) Stability</span>
+  <code class="aisys-eq-formula">γ = τ / S_max   →   W_Q ← √γ · W_Q ,  W_K ← √γ · W_K</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> Whenever a head's top attention score (<code>S_max</code>) exceeds the safe ceiling (<code>τ</code>), scale both query weights (<code>W_Q</code>) and key weights (<code>W_K</code>) by the square root <code>√γ</code> so their product lands back at <code>τ</code>.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `S_max`: largest raw attention logit seen for a head in this training step.
+- `τ`: safe ceiling (`τ = 100` in Kimi K2) preventing runaway logits and loss spikes.
+- `γ = τ / S_max`: total shrink factor needed on the `Query × Key` dot product.
+- `√γ`: **why square root?** Attention multiplies `W_Q` and `W_K` together, so scaling *each* matrix once by `√γ` shrinks their product by `√γ × √γ = γ`!
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **Head spikes:** `S_max = 400` above ceiling `τ = 100`.
+- **Target shrink:** `γ = 100 / 400 = 0.25`.
+- **Scale both weights:** `√0.25 = 0.5`, so multiply `W_Q` by `0.5` and `W_K` by `0.5`.
+- **Result:** `0.5 × 0.5 = 0.25`, pulling `400 × 0.25 = 100` right back to ceiling `τ = 100`!
+
+</div>
+</div>
+</div>
+
 8. **The open-source plumbing.** DeepSeek also released the systems code behind these models: [`FlashMLA`](https://github.com/deepseek-ai/FlashMLA) (MLA decode kernels), [`DeepGEMM`](https://github.com/deepseek-ai/DeepGEMM) (`FP8` matrix math), [`DeepEP`](https://github.com/deepseek-ai/DeepEP) (MoE all-to-all over `NVLink`/`RDMA`), [`3FS`](https://github.com/deepseek-ai/3FS) (distributed storage), and [`DualPipe`](https://github.com/deepseek-ai/DualPipe) (overlapping forward and backward passes to hide idle pipeline bubbles). They live in layers `L4`–`L8` of the stack above.
+{:start="8"}
 
 <figure class="course-diagram course-diagram--wide">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Sparse MoE routing and MuonClip QK-Clip stability diagram, scroll horizontally">
@@ -289,6 +447,34 @@ Row 1 (Raw text): Model A reads 64k tokens, sends text, and Model B reads all 64
 </details>
 
 **Worked-by-hand catch (multi-hop drift):** Suppose one translation keeps `96.9%` (`0.969`) of native accuracy. Across `2` hops, `0.969 × 0.969 = 0.939` (`93.9%`). Across `6` chained hops without re-reading raw text, `0.969^6 ≈ 0.828` (`82.8%`). Fast prefill is a great win—as long as your grader checks the final answer!
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--navy">Formula · Cross-Model Rotation &amp; Multi-Hop Drift</span>
+  <code class="aisys-eq-formula">min_R ||A · R − B||_F  (Rᵀ · R = I)   ·   acc_k = base_acc × 0.969^k</code>
+</div>
+<p class="aisys-eq-plain" markdown="1"><strong>Read it out loud:</strong> <em>Plato's Key</em> finds the best rigid turn <code>R</code> (plus scale) to line Model A's map up with Model B's map without stretching, while <em>Speculative Encoding</em> multiplies each hop's <code>96.9%</code> retention <code>k</code> times.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `A`, `B`: tables of hidden-state notes from Model A and Model B on the exact same text.
+- `R` &amp; `Rᵀ · R = I`: an *orthogonal* rotation—turns Model A's axes like rotating a tourist map until North points straight up (`Rᵀ · R = I` prevents stretching or skewing).
+- `||A · R − B||_F`: total gap across every cell between rotated `A` and `B` (solved in one closed-form algebra formula, zero gradient training).
+- `base_acc × 0.969^k`: starting native accuracy multiplied by `0.969` for `k` chained cross-model handoffs.
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **2 hops (`0.969^2`):** from `100%` native (`1.0`), `0.969 × 0.969 = 0.939` (`93.9%`); from `94%` native, `0.94 × 0.939 = 88.3%`.
+- **6 hops (`0.969^6`):** from `100%` native, `0.969^6 ≈ 0.828` (`82.8%`); from `94%` native, `0.94 × 0.828 ≈ 77.8%`—which is why graders check the final answer!
+
+</div>
+</div>
+</div>
 
 > **Pitfall:** *Speculative Encoding* is not *speculative decoding*. Speculative decoding ([Visual inference engineering](inference-engineering.md#speculative-decoding)) speeds up **writing** tokens on one model, using a small draft model plus exact verification. Speculative Encoding skips **re-reading** a document when handing it to a *different* model, and its output is approximate.
 
