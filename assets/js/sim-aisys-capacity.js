@@ -537,7 +537,13 @@
         });
         inspectBtn.addEventListener("click", () => openAt(idx, inspectBtn));
         entry.img.addEventListener("click", () => openAt(idx, inspectBtn));
-        entry.fig.prepend(inspectBtn);
+        const bar = el("div", { className: "aisys-fig-bar" },
+          el("span", { className: "aisys-fig-label", textContent: `Diagram ${idx + 1} of ${entries.length} · Click image to zoom` }),
+          inspectBtn
+        );
+        const scroller = entry.fig.querySelector(".diagram-scroll");
+        if (scroller) scroller.before(bar);
+        else entry.fig.prepend(bar);
       });
     }
   }

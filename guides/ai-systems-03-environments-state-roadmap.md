@@ -12,7 +12,7 @@
   <ol class="aisys-hero-steps">
     <li class="aisys-hero-step is-done"><a href="ai-systems-01-model-and-serving.html"><span class="aisys-step-num">1</span><span class="aisys-step-text"><strong>Build &amp; Serve</strong><small>Data, Weights, MoE &amp; KV</small></span></a></li>
     <li class="aisys-hero-step is-done"><a href="ai-systems-02-rl-and-rollouts.html"><span class="aisys-step-num">2</span><span class="aisys-step-text"><strong>RL &amp; Rollouts</strong><small>GRPO, Lag &amp; Parity</small></span></a></li>
-    <li class="aisys-hero-step is-active" aria-current="page"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind Wall &amp; Finish Line</small></span></li>
+    <li class="aisys-hero-step is-active" aria-current="page"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind &amp; Finish</small></span></li>
   </ol>
 </nav>
 
@@ -55,6 +55,8 @@
 - **Rootless microVMs (`Firecracker`, `gVisor`), `socket`, &amp; harness:** *rootless* sandboxes run without admin privileges; `Firecracker`/`gVisor` isolate the OS kernel; a *socket* is a network connection endpoint; a *harness* drives the agent's tool loop.
 - **Immutable, content-addressed, checkpoint, lease, &amp; at-least-once:** *immutable* images never mutate in place; *content-addressed* caches key artifacts by hash; a *checkpoint* saves progress; a *lease* gives a worker temporary ownership so crashed jobs retry safely under *at-least-once* delivery.
 - **Reward hacking, flakiness, exfiltration, fault injection, multi-tenant, &amp; compounding:** *reward hacking* is gaming a weak grader; *flakiness* is nondeterministic test failure; *exfiltration* is stealing secrets out of a sandbox; *fault injection* deliberately triggers crashes during testing; *multi-tenant* keeps separate *tenant* users isolated on shared hardware; *compounding* means small per-hop errors multiplying over chained steps (`0.969^k`).
+- **Ordered tuple (`S_t = (...)`) &amp; Greek letters (`λ`, `τ`, `θ_v`, `ρ_t`, `σ_r`, `π`):** a *tuple* is a fixed, ordered bundle of snapshot fields; `λ` denotes rate/speed (tasks per minute), `τ` is a safety ceiling, `θ_v` is weight version `v`, `π` is token probability, `ρ_t` is `π_new / π_old`, and `σ_r` is score spread across tries.
+- **Reading formulas (`Σ`, `ln`, `√`, `ε`, `10^k`, `O(...)`, `||·||_F`):** `Σ` sums all terms, `−ln(p)` scores surprise (`0` when `100%` confident, bigger when surprised), `√` takes the square root, `ε` (`1e-8`) prevents divide-by-zero, `10^k` writes big numbers (`10^6 = 1,000,000`), `O(...)` describes scaling as prompt length `T` grows, and `||·||_F` sums matrix alignment gaps across all entries.
 
 </details>
 
@@ -97,7 +99,7 @@ Traditional ML had two machine pools: training GPUs and inference GPUs. To let o
 [Agent sandboxes](agent-sandboxes.md) explains why ordinary containers need `--network none`, `--read-only`, and `--cap-drop ALL` (or microVMs like Firecracker / gVisor). At RL scale, two speedups connect directly back to Part 1's capacity law:
 
 1. **Standardized environment API:** [OpenEnv](https://github.com/openenv/OpenEnv) standardizes `reset(task, seed)`, `step(action)`, and `state()`. Adding proposed `snapshot()`, `restore(id)`, and `fork(id)` operations lets parallel reasoning branches share a pre-built repo without running `uv sync` or `npm install` from scratch every time.
-2. **Build &amp; artifact caching:** Prepared base images, copy-on-write filesystems, and content-addressed build caches keep sandbox throughput (`λ_environment`) fast enough that GPUs stay fed.
+2. **Build &amp; artifact caching:** Prepared base images, copy-on-write filesystems, and content-addressed build caches keep sandbox completion speed (written `λ_environment` — how many finished sandboxes return per minute) fast enough that GPUs stay fed.
 3. **Why swarms multiply sandbox pressure ([Kimi K2.5](https://arxiv.org/abs/2602.02276)):** Kimi K2.5's *Agent Swarm* splits one big task across up to `100` sub-agents and about `1,500` tool calls (reported). Toy arithmetic: if every sub-agent cold-starts a sandbox with a `60`-second `uv sync`, one task burns `100 × 60 = 6,000` sandbox-seconds before any real work. Forking one prepared `CoW` snapshot at about `1` second per branch cuts that to about `100` sandbox-seconds. Warm pools, forks, and shared KV caches (`Mooncake`, *Speculative Encoding*) decide whether swarms are affordable.
 
 <figure class="course-diagram course-diagram--wide">
@@ -184,12 +186,39 @@ Top (`1. Locked trusted verifier`): behind a dashed trust boundary outside the a
 
 ## The Rewind Wall: unified state and cross-model K_t
 
-Think of a concrete bug-fix story: an agent inside a sandbox edits `app.py` (local disk), builds a KV scratchpad while reading logs, and sends an external HTTP webhook. Every piece of that running rollout fits in a six-part tuple:
+Think of a concrete bug-fix story: an agent inside a sandbox edits `app.py` (local disk), builds a KV scratchpad while reading logs, and sends an external HTTP webhook. Every piece of that running rollout fits in one unified snapshot tuple:
 
-`S_t = (θ_v, K_t, H_t, E_t, Q_t, R_t)`
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+  <span class="aisys-pill aisys-pill--plum">Unified State Snapshot · S_t</span>
+  <code class="aisys-eq-formula">S_t = (θ_v, K_t, H_t, E_t, Q_t, R_t)</code>
+</div>
 
-- `θ_v` = policy weight version · `K_t` = KV scratchpad · `H_t` = exact token/observation history
-- `E_t` = sandbox filesystem · `Q_t` = pending tool calls · `R_t` = random seed &amp; metadata
+<p class="aisys-eq-plain"><strong>Read it out loud:</strong> <code>S_t</code> is everything you would have to save to pause a running AI agent at step <code>t</code> and resume it identically on another machine.</p>
+
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every field saves**
+
+- `θ_v` (**policy weights**): which exact model version `v` is answering.
+- `K_t` (**KV scratchpad**): the model's already-computed reading notes so it does not re-read from scratch.
+- `H_t` (**token history**): every prompt, reply, and tool output saved as exact `token_ids`.
+- `E_t` (**sandbox disk**): local files inside the container, like edited `app.py` and build artifacts.
+- `Q_t` (**pending tool calls**): in-flight shell or tool requests waiting in the queue.
+- `R_t` (**seed &amp; metadata**): the random number (`RNG`) seed and step counters for reproducible replay.
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Where the Rewind Wall draws the line**
+
+- **Inside `S_t` (rewinds cleanly to `t = 0`):** restoring a snapshot resets local disk (`E_t`), rolls back or drops the KV scratchpad (`K_t`), and rewinds token history (`H_t`) along with `Q_t` and `R_t`.
+- **Outside `S_t` (CANNOT be rewound):** external calls—sent **Slack messages**, **emails**, remote DB writes, or **billing APIs**—cross outside `S_t`. Disk rewind never un-sends them; use **mocked test endpoints** or **idempotency keys**.
+
+</div>
+</div>
+</div>
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="The Rewind Wall diagram separating local state from external side effects, scroll horizontally">
@@ -494,18 +523,33 @@ Check compounding accuracy across chained hops (`0.969^k` in a simple model) and
 
 ## One-page math cheat sheet (all 10 equations)
 
-| # | Concept | Equation (plain text) | Concrete toy example |
-|---|---|---|---|
-| **1** | **Training compute** (Part 1) | `C ≈ 6 · N · D` (MoE: count active weights `N_active`) | `10^6` weights × `10^7` tokens = `6 × 10^13` ops; DeepSeek-V3: `6 · 37B · 14.8T ≈ 3.3 × 10^24` |
-| **2** | **Serving roofline** (Part 1) | `P <= min(P_peak, B_memory × I)` | Decode waits for bytes/sec (`B_memory`), not raw math |
-| **3** | **KV memory vs. MLA / KDA** (Part 1) | `M_KV = 2·L·T·H_KV·d_h·s`; `MLA` keeps `d_c + d_R` per token per layer; `KDA` keeps a fixed-size `S_t` | DeepSeek-V3 settings: `32,768` → `576` numbers (`≈ 57×` smaller); Kimi Linear: up to `75%` less KV |
-| **4** | **Sparse attention** (Part 1) | `O(T^2)` dense → `O(T · k)` top-`k` (`DSA`) | `T = 64k`, `k = 2,048`: `≈ 2.05B` → `≈ 0.13B` pairs (`≈ 16×` fewer) |
-| **5** | **4-fleet goodput** (Part 1) | `goodput <= min(inference, sandboxes, graders, learner)` | `min(40, 15, 50, 35) = 15` solved tasks/min |
-| **6** | **Cross-model KV rotation** (Part 1) | `min_R ||A · R − B||_F` (`R^T·R = I`) &amp; `0.969^k` | `6` chained Speculative Encoding hops: `0.969^6 ≈ 82.8%` |
-| **7** | **Trillion-scale stability** (Part 1) | `QK-Clip`: `γ = min(1, τ / S_max)`; scale `W_Q`, `W_K` by `√γ` | `S_max = 400`, `τ = 100` → `γ = 0.25` → weights × `0.5` → score back to `100` |
-| **8** | **Imitation (`SFT`)** (Part 2) | `L_SFT = −(1/N) · Σ ln π_θ(y_t | s_t)` | `p = 0.50` → loss `0.69`; `p = 0.90` → loss `0.11` |
-| **9** | **Group RL (`GRPO` &amp; clip)** (Part 2) | `A_i = (r_i − r̄) / (σ_r + ε)`, `clip(ρ_t, 1 − ε_clip, 1 + ε_clip)` | Rewards `[1, 0, 1, 0]` → `[+1.0, −1.0, +1.0, −1.0]` |
-| **10** | **Async policy lag** (Part 2) | `staleness ≈ sampler_lag + T_rollout / T_step` | `0 + 90s / 15s = 6` weight updates behind |
+<div class="aisys-symbols" aria-label="Plain-English math symbol decoder">
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">≈</code><span class="aisys-sym-desc"><strong>Roughly equal to</strong> — a handy rule-of-thumb estimate, not an exact count.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">Σ</code><span class="aisys-sym-desc"><strong>Add them all up</strong> — a loop summing every token or term one by one.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">−ln(p)</code><span class="aisys-sym-desc"><strong>Surprise score</strong> — <code>0</code> when <code>100%</code> sure (<code>p = 1</code>); climbs higher as the model is more surprised.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">√</code><span class="aisys-sym-desc"><strong>Square root</strong> — e.g. <code>√0.25 = 0.5</code>; splits a scale factor <code>γ</code> evenly across two matrices.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">10^k / x^k</code><span class="aisys-sym-desc"><strong>Powers</strong> — <code>10^6</code> is <code>1,000,000</code>; <code>0.969^k</code> multiplies <code>0.969</code> across <code>k</code> chained hops.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">|</code><span class="aisys-sym-desc"><strong>Given</strong> — read <code>y_t | s_t</code> as "the chance of next word <code>y_t</code> <em>given</em> prompt <code>s_t</code> so far."</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">O(1) / O(T^2)</code><span class="aisys-sym-desc"><strong>Scaling speed</strong> — <code>O(1)</code> stays flat as length <code>T</code> grows; <code>O(T^2)</code> grows with <code>T × T</code> pairs.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">||A·R − B||_F</code><span class="aisys-sym-desc"><strong>Total matrix gap</strong> — sums the alignment difference between rotated Model A and Model B across all entries.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">θ_v / π</code><span class="aisys-sym-desc"><strong>Weights &amp; policy</strong> — <code>θ_v</code> is weight version <code>v</code>; <code>π</code> is the probability rule those weights assign.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">r̄ / σ_r</code><span class="aisys-sym-desc"><strong>Group mean &amp; spread</strong> — <code>r̄</code> is the average score across tries; <code>σ_r</code> is how spread out they are.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">ρ_t / ε</code><span class="aisys-sym-desc"><strong>Shift &amp; safety floor</strong> — <code>ρ_t = π_new / π_old</code> measures weight shift; <code>ε</code> (<code>1e-8</code>) stops divide-by-zero.</span></div>
+  <div class="aisys-sym-item"><code class="aisys-sym-glyph">λ / τ</code><span class="aisys-sym-desc"><strong>Speed &amp; ceiling</strong> — <code>λ</code> is rate (tasks per minute); <code>τ</code> is the cap before rescaling weights.</span></div>
+</div>
+
+| # | Concept | Equation (plain text) | Read it in plain English | Concrete toy example |
+|---|---|---|---|---|
+| **1** | **Training compute** (Part 1) | `C ≈ 6 · N · D` (`MoE`: active `N_active`) | Total training math ops (`C`) ≈ `6` ops per active weight (`N`) per training token (`D`). | `10^6` weights × `10^7` tokens = `6 × 10^13` ops; DeepSeek-V3: `6 · 37B · 14.8T ≈ 3.3 × 10^24` |
+| **2** | **Serving roofline** (Part 1) | `P <= min(P_peak, B_memory × I)` | Serving speed (`P`) is capped by whichever is smaller: max GPU math (`P_peak`) or memory bandwidth × ops/byte. | Decode waits for bytes/sec (`B_memory`), not raw math |
+| **3** | **KV memory vs. MLA / KDA** (Part 1) | `M_KV = 2·L·T·H_KV·d_h·s`; `MLA` keeps `d_c + d_R`; `KDA` keeps fixed `S_t` | Standard KV scratchpad grows linearly with prompt length `T`; `MLA` compresses each token and `KDA` keeps a fixed state. | DeepSeek-V3 settings: `32,768` → `576` numbers (`≈ 57×` smaller); Kimi Linear: up to `75%` less KV |
+| **4** | **Sparse attention** (Part 1) | `O(T^2)` dense → `O(T · k)` top-`k` (`DSA`) | Dense attention checks every token pair (`T × T`); sparse `DSA` checks only the top `k` relevant tokens per step. | `T = 64k`, `k = 2,048`: `≈ 2.05B` → `≈ 0.13B` pairs (`≈ 16×` fewer) |
+| **5** | **4-fleet goodput** (Part 1) | `goodput <= min(λ_inf, λ_env, λ_ver, λ_train)` | Finished, verified tasks/min (`λ`) can never beat the slowest of inference, sandboxes, verifiers, or learner. | `min(40, 15, 50, 35) = 15` solved tasks/min |
+| **6** | **Cross-model KV rotation** (Part 1) | `min_R ||A · R − B||_F` (`R^T·R = I`) &amp; `0.969^k` | Find one pure rotation `R` that minimizes total alignment gap from Model A to Model B; chained learned hops decay as `0.969^k`. | `6` chained Speculative Encoding hops: `0.969^6 ≈ 82.8%` |
+| **7** | **Trillion-scale stability** (Part 1) | `QK-Clip`: `γ = min(1, τ / S_max)`; scale `W_Q`, `W_K` by `√γ` | If max attention score `S_max` passes ceiling `τ`, multiply `W_Q` and `W_K` by `√γ` so their dot product drops back to `τ`. | `S_max = 400`, `τ = 100` → `γ = 0.25` → weights × `0.5` → score back to `100` |
+| **8** | **Imitation (`SFT`)** (Part 2) | `L_SFT = −(1/N) · Σ ln π_θ(y_t | s_t)` | Average surprise `−ln(p)` across all `N` answer tokens: confident right answers (`p ≈ 1`) give near-zero loss. | `p = 0.50` → loss `0.69`; `p = 0.90` → loss `0.11` |
+| **9** | **Group RL (`GRPO` &amp; clip)** (Part 2) | `A_i = (r_i − r̄) / (σ_r + ε)`, `clip(ρ_t, 1 − ε_clip, 1 + ε_clip)` | Compare try `i` to group average `r̄` (scaled by spread `σ_r + ε`), and clamp policy ratio `ρ_t` inside a safe step band. | Rewards `[1, 0, 1, 0]` → `[+1.0, −1.0, +1.0, −1.0]` |
+| **10** | **Async policy lag** (Part 2) | `staleness ≈ sampler_lag + T_rollout / T_step` | Weight updates missed while a rollout ran = sync queue lag plus rollout duration divided by trainer step time. | `0 + 90s / 15s = 6` weight updates behind |
 
 ## Finish line: trace a full AI system end to end
 

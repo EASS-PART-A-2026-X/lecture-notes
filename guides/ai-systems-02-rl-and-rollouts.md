@@ -12,7 +12,7 @@
   <ol class="aisys-hero-steps">
     <li class="aisys-hero-step is-done"><a href="ai-systems-01-model-and-serving.html"><span class="aisys-step-num">1</span><span class="aisys-step-text"><strong>Build &amp; Serve</strong><small>Data, Weights, MoE &amp; KV</small></span></a></li>
     <li class="aisys-hero-step is-active" aria-current="page"><span class="aisys-step-num">2</span><span class="aisys-step-text"><strong>RL &amp; Rollouts</strong><small>GRPO, Lag &amp; Parity</small></span></li>
-    <li class="aisys-hero-step"><a href="ai-systems-03-environments-state-roadmap.html"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind Wall &amp; Finish Line</small></span></a></li>
+    <li class="aisys-hero-step"><a href="ai-systems-03-environments-state-roadmap.html"><span class="aisys-step-num">3</span><span class="aisys-step-text"><strong>Sandboxes &amp; State</strong><small>CoW, Rewind &amp; Finish</small></span></a></li>
   </ol>
 </nav>
 
@@ -51,6 +51,8 @@
 - **On-policy vs. off-policy &amp; replay buffer:** *on-policy* trains strictly on fresh rollouts from the *current* weights; *off-policy* reuses slightly older trajectories stored in a *replay buffer*.
 - **Straggler, resharding, &amp; nondeterminism:** a *straggler* is one slow rollout holding up a group; *resharding* rearranges weights when moving from training GPUs (`FSDP`) to serving GPUs (tensor parallelism); *nondeterminism* means tiny floating-point rounding differences across batch sizes.
 - **Checkpoint, distillation (`long2short`), &amp; harness:** a *checkpoint* saves rollout or sandbox state mid-run; *distillation* (`long2short`) transfers long reasoning gains into shorter answers; a *harness* is the loop connecting model turns, tools, and environment state.
+- **Reading the math symbols (`Σ`, `ln`, `r̄`, `σ_r`, `ε`, `|`, `θ`, `ρ`, `π`):** `Σ` means "add all items up"; `−ln(p)` turns probability `p` (`0` to `1`) into a surprise penalty (`0` if certain, huge if shocked); a bar like `r̄` means "average"; `σ_r` measures spread around the average; `ε` is a tiny safety number (`0.00000001`) preventing divide-by-zero; `|` means "given what happened before"; `θ` names the model weights; `π` is the probability of picking a token; and `ρ_t` compares new vs. old probabilities.
+- **Value critic, trajectory, terminal state, &amp; idempotent:** a *value critic* is an extra helper neural network (`PPO`) that guesses how well a partial answer will score; a *trajectory* is the complete recorded log of one multi-turn rollout; a *terminal state* is a finished box (`CONSUMED`, `FAILED_INFRASTRUCTURE`, etc.) that never restarts; and *idempotent* means repeating the same status message twice leaves state clean with zero duplicate work.
 
 </details>
 
@@ -122,13 +124,21 @@ Top (`1. Post-training progression`): moves from `1. SFT` (single model, `-ln(p)
 
 Before looking at any formula, grade four tries at the *same* coding prompt by hand. Suppose the unit tests return rewards `[1.0, 0.0, 1.0, 0.0]`:
 
-1. **Group average (`r̄`):** `(1 + 0 + 1 + 0) / 4 = 0.5`.
-2. **Group spread (`σ_r`):** each try is `0.5` away from the average (`σ_r = 0.5`).
-3. **Relative advantage (`A_i = (r_i − r̄) / (σ_r + ε)`):** here `ε` (`1e-8`) is just a tiny safety number so we never divide by zero when `σ_r = 0`.
-   - Passing tries (`1.0`): `(1.0 − 0.5) / 0.5 = +1.0` (reinforce!).
-   - Failing tries (`0.0`): `(0.0 − 0.5) / 0.5 = -1.0` (discourage!).
+1. **Group average (`r̄`):** `(1 + 0 + 1 + 0) / 4 = 0.50`.
+2. **Group spread (`σ_r`) in three elementary-math steps:**
+   - **Step 1 — Distance from the mean (`r_i − r̄`):** `1.0 − 0.50 = +0.50` for passes, `0.0 − 0.50 = −0.50` for fails.
+   - **Step 2 — Square each difference (`(r_i − r̄)^2`) so negatives turn positive:** `(+0.50)^2 = 0.25` and `(−0.50)^2 = 0.25`.
+   - **Step 3 — Average those squares and take the square root (`√variance`):** `(0.25 + 0.25 + 0.25 + 0.25) / 4 = 0.25`, and `√0.25 = 0.50`, so `σ_r = 0.50`.
+3. **Relative advantage (`A_i = (r_i − r̄) / (σ_r + ε)`):** here `ε` (`0.00000001`, written `1e-8`) is a tiny safety number so we never divide by zero when `σ_r = 0`.
+   - Passing tries (`1.0`): `(1.0 − 0.50) / 0.50 = +1.0` (reinforce!).
+   - Failing tries (`0.0`): `(0.0 − 0.50) / 0.50 = −1.0` (discourage!).
 
-What if *all four* tries pass (`[1, 1, 1, 1]`) or *all four* fail (`[0, 0, 0, 0]`)? Then `σ_r = 0`: every advantage becomes `0.0`, and that group teaches the model nothing!
+Now try an **asymmetric** hard bug where only *one* of four tries passes (`[1.0, 0.0, 0.0, 0.0]`):
+- **Group average (`r̄`):** `(1 + 0 + 0 + 0) / 4 = 0.25`.
+- **Three-step spread (`σ_r`):** differences are `[+0.75, −0.25, −0.25, −0.25]`; squares are `[0.5625, 0.0625, 0.0625, 0.0625]`; average square (variance) is `0.75 / 4 = 0.1875`; square root `√0.1875 ≈ 0.43` (`0.433`).
+- **Advantages:** the single **rare win** (`1.0`) gets `(1.0 − 0.25) / 0.433 ≈ +1.73` (a huge boost for cracking a hard bug!), while each of the three fails (`0.0`) gets `(0.0 − 0.25) / 0.433 ≈ −0.58` (a gentle nudge, since failing was common).
+
+What if *all four* tries pass (`[1, 1, 1, 1]`) or *all four* fail (`[0, 0, 0, 0]`)? Then every difference `r_i − r̄ = 0`, so `σ_r = 0`: every advantage becomes `0.0`, and that group teaches the model nothing!
 
 <div class="sim aisys-sim" id="sim-aisys-grpo" role="group" aria-label="Interactive GRPO group advantage calculator" markdown="1">
 <h3 class="sim-title">Interactive lab: toggle GRPO try outcomes live</h3>
@@ -147,6 +157,124 @@ What if *all four* tries pass (`[1, 1, 1, 1]`) or *all four* fail (`[0, 0, 0, 0]
 | **2. Group score (`GRPO`)** | `A_i = (r_i − r̄) / (σ_r + ε)` | Subtract group mean `r̄`, divide by spread `σ_r` | Rewards `[1, 0, 1, 0]` give advantages `[+1.0, −1.0, +1.0, −1.0]` |
 | **3. Clipped update (`PPO`/`GRPO`)** | `min(ρ_t · A_i, clip(ρ_t, 1 − ε_clip, 1 + ε_clip) · A_i)` | Cap how far `ρ_t = π_new / π_old` can move in one update | With `A_i = +1.0` and `ε_clip = 0.2`, `ρ_t = 1.8` is capped at `1.2` |
 | **4. Async staleness** | `staleness ≈ sampler_lag + T_rollout / T_step` | How many weight updates happened while a rollout ran | `0 + 90s / 15s = 6` policy versions behind |
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+<span class="aisys-pill aisys-pill--navy">Equation 1 · Imitation Surprise Loss (SFT)</span>
+<code class="aisys-eq-formula">L_SFT = −(1/N) · Σ ln π_θ(y_t | s_t)</code>
+</div>
+<p class="aisys-eq-plain"><strong>Plain English:</strong> Average how surprised the model is by each true expert token. Confident right guesses give nearly zero penalty; confident wrong guesses get slammed.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `L_SFT` — average imitation loss across the answer (`0` = perfect).
+- `1/N · Σ` — add up all `N` tokens, then divide by `N` to take the average.
+- `−ln(p)` — turns a probability `p` (`0` to `1`) into a positive surprise penalty.
+- `π_θ(y_t | s_t)` — probability that weights `θ` assign to expert token `y_t`, given (`|`) all prior context `s_t`.
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- `p = 1.00` (100% sure) → `−ln(1.00) = 0.00` (zero surprise!)
+- `p = 0.50` (coin flip) → `−ln(0.50) ≈ 0.69`
+- `p = 0.10` (1-in-10 guess) → `−ln(0.10) ≈ 2.30`
+- `p = 0.01` (total shock) → `−ln(0.01) ≈ 4.61`
+
+</div>
+</div>
+</div>
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+<span class="aisys-pill aisys-pill--teal">Equation 2 · GRPO Relative Group Score</span>
+<code class="aisys-eq-formula">A_i = (r_i − r̄) / (σ_r + ε)</code>
+</div>
+<p class="aisys-eq-plain"><strong>Plain English:</strong> Grade each try against its siblings on the same prompt—no separate value critic model needed, saving half your GPU memory.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `A_i` — advantage for try `i` (`+` means reinforce, `−` means discourage).
+- `r_i` — final verifier reward for try `i` (e.g., `1.0` pass or `0.0` fail).
+- `r̄` — average reward across all valid tries in the group.
+- `σ_r` — standard deviation (spread around `r̄` from the 3-step recipe above).
+- `ε` — tiny safety constant (`1e-8` = `0.00000001`) so `σ_r = 0` never divides by zero.
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- **Mixed `[1, 0, 1, 0]`:** `r̄ = 0.50`, `σ_r = 0.50` → passes get `(1 − 0.5)/0.5 = +1.0`; fails get `(0 − 0.5)/0.5 = −1.0`.
+- **All pass `[1, 1, 1, 1]`:** `r̄ = 1.00`, `σ_r = 0` → `(1 − 1) / (0 + ε) = 0.0` for every try (zero gradient—nothing distinguishes the tries).
+
+</div>
+</div>
+</div>
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+<span class="aisys-pill aisys-pill--navy">Equation 3 · Clipped Update Guardrail (PPO / GRPO)</span>
+<code class="aisys-eq-formula">min(ρ_t · A_i, clip(ρ_t, 1 − ε_clip, 1 + ε_clip) · A_i)</code>
+</div>
+<p class="aisys-eq-plain"><strong>Plain English:</strong> Compare how much more likely the new weights make a token (<code>ρ_t = π_new / π_old</code>), and clamp that ratio inside <code>[0.8, 1.2]</code> so one lucky rollout cannot wreck the weights.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `ρ_t = π_new / π_old` — new token probability divided by old rollout probability (`1.0` = unchanged).
+- `ε_clip` — trust-band width, typically `0.2`, creating safe bounds `[0.8, 1.2]`.
+- `clip(x, 0.8, 1.2)` — works just like Python `max(0.8, min(1.2, x))`: locks `x` inside `[0.8, 1.2]`.
+- `min(..., ...)` — picks the safer, smaller reward step when `A_i > 0` so updates stay smooth.
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- Suppose `π_old = 0.25`, `π_new = 0.45`, `A_i = +1.0`, and `ε_clip = 0.2`.
+- Probability ratio: `ρ_t = 0.45 / 0.25 = 1.8`.
+- Guardrail: `clip(1.8, 0.8, 1.2) = 1.2`.
+- `min(1.8 · 1.0, 1.2 · 1.0) = 1.2`—capping `1.8` down to `1.2` trims a `50%` overshoot (`1.8` is `50%` above `1.2`) so one lucky rollout cannot hijack training.
+
+</div>
+</div>
+</div>
+
+<div class="aisys-eq" markdown="1">
+<div class="aisys-eq-top">
+<span class="aisys-pill aisys-pill--ochre">Equation 4 · Async Policy Lag (Staleness)</span>
+<code class="aisys-eq-formula">staleness ≈ sampler_lag + T_rollout / T_step</code>
+</div>
+<p class="aisys-eq-plain"><strong>Plain English:</strong> Like cooking while someone rewrites the recipe book on the wall—divide how long one agent rollout takes by how fast the learner updates weights.</p>
+<div class="aisys-eq-grid" markdown="1">
+<div class="aisys-eq-box" markdown="1">
+
+**What every symbol means**
+
+- `staleness` — total weight versions the rollout fell behind before training.
+- `sampler_lag` — extra versions behind at rollout start (for example, queue delay).
+- `T_rollout` — wall-clock seconds one multi-turn agent rollout takes to edit and run tests.
+- `T_step` — wall-clock seconds between learner weight updates (`θ_v → θ_{v+1}`).
+
+</div>
+<div class="aisys-eq-box aisys-eq-box--example" markdown="1">
+
+**Tiny number plug-in**
+
+- Suppose `sampler_lag = 0`, `T_rollout = 90s`, and faster GPUs cut `T_step = 15s`.
+- `staleness ≈ 0 + 90 / 15 = 6` weight updates stale!
+- If `max_staleness = 2`, `6 > 2`, so the safety gate routes this rollout to `REJECTED_AS_STALE` instead of destabilizing `ρ_t`.
+
+</div>
+</div>
+</div>
 
 <figure class="course-diagram course-diagram--wide">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="GRPO group scoring and clipped policy ratio diagram, scroll horizontally">

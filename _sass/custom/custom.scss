@@ -3597,16 +3597,31 @@ $ed-code-languages: (
     max-width: 100%;
     min-width: 0;
 
+    .aisys-fig-bar {
+      padding: 0.45rem 0.7rem;
+    }
+
     figcaption {
       margin-inline: 0;
     }
   }
 
+  body.aisys-page .main-content .course-diagram + details {
+    margin-inline: 0;
+  }
+
   .main-content .aisys-hero,
   .main-content .aisys-story,
+  .main-content .aisys-eq,
+  .main-content .aisys-symbols,
   .main-content .sim.aisys-sim {
     max-width: 100%;
     min-width: 0;
+  }
+
+  .main-content .aisys-eq-grid,
+  .main-content .aisys-symbols {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .main-content .sim.aisys-sim {
@@ -3648,7 +3663,8 @@ $ed-code-languages: (
 // 13.1 Page-scoped diagram card elevation & click-to-zoom trigger
 body.aisys-page .main-content .course-diagram {
   position: relative;
-  border: 1px solid var(--ed-rule);
+  padding: 0;
+  border: 1px solid var(--ed-rule-strong);
   border-radius: 10px;
   background: var(--ed-bg);
   box-shadow: 0 1px 2px rgba(15, 30, 58, 0.05), 0 6px 18px rgba(15, 30, 58, 0.05);
@@ -3658,12 +3674,34 @@ body.aisys-page .main-content .course-diagram {
     border-color: var(--ed-navy);
   }
 
+  .aisys-fig-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--ed-paper);
+    border-bottom: 1px solid var(--ed-rule);
+    font-family: var(--ed-sans);
+  }
+
+  .aisys-fig-label {
+    font-size: var(--fs-14);
+    font-weight: 600;
+    color: var(--ed-muted);
+  }
+
   .diagram-scroll {
+    padding: 0.85rem 1rem;
     background: var(--ed-bg);
 
     img {
       cursor: zoom-in;
-      border-radius: 6px;
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0;
+      margin: 0 auto;
     }
   }
 
@@ -3675,21 +3713,18 @@ body.aisys-page .main-content .course-diagram {
   }
 
   .aisys-zoom-btn {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    z-index: 2;
-    min-height: 2.2rem;
-    padding: 0.25rem 0.65rem;
+    position: static;
+    min-height: 2.15rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 999px;
     font-family: var(--ed-sans);
     font-size: var(--fs-14);
     font-weight: 600;
     line-height: 1.2;
-    background: rgba(255, 255, 255, 0.94);
-    color: var(--ed-ink);
-    border: 1px solid var(--ed-rule-strong);
-    box-shadow: 0 2px 6px rgba(15, 30, 58, 0.08);
+    background: var(--ed-bg);
+    color: var(--ed-link);
+    border: 1px solid var(--ed-rule-ui);
+    box-shadow: none;
     cursor: pointer;
 
     &:hover {
@@ -3703,6 +3738,13 @@ body.aisys-page .main-content .course-diagram {
       outline-offset: 2px;
     }
   }
+}
+
+body.aisys-page .main-content .course-diagram + details {
+  max-width: none;
+  margin-top: 0.45rem;
+  border: 1px solid var(--ed-rule);
+  border-radius: 8px;
 }
 
 // 13.2 Series Hero Ribbon
@@ -3754,17 +3796,18 @@ body.aisys-page .main-content .course-diagram {
 
 .main-content .aisys-hero-step {
   min-width: 0;
+  height: 100%;
   border: 1px solid var(--ed-rule);
   border-radius: 8px;
   background: var(--ed-bg);
   padding: 0.6rem 0.75rem;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.6rem;
 
   > a {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.6rem;
     width: 100%;
     min-width: 0;
@@ -3840,7 +3883,7 @@ body.aisys-page .main-content .course-diagram {
 
 // 13.3 Running Case Study Banner
 .main-content .aisys-story {
-  max-width: var(--ed-measure);
+  max-width: none;
   margin: 1.25rem 0 1.5rem;
   padding: 0.9rem 1.1rem;
   border: 1px solid var(--ed-teal);
@@ -4737,7 +4780,193 @@ dialog.aisys-lightbox {
   }
 }
 
-// 13.8 Reduced motion, responsive single-column safeguards, and print cleanup
+// 13.8 Scoped Table & Glossary Visual Polish
+body.aisys-page .main-content {
+  .table-wrapper {
+    max-width: none;
+    border: 1px solid var(--ed-rule);
+    border-radius: 10px;
+    background: var(--ed-bg);
+    box-shadow: 0 1px 3px rgba(15, 30, 58, 0.04);
+    margin: 1.1rem 0 1.45rem;
+
+    table {
+      margin: 0;
+      width: 100%;
+    }
+
+    thead th {
+      background: var(--ed-paper);
+      padding: 0.7rem 0.85rem;
+    }
+
+    tbody td {
+      padding: 0.65rem 0.85rem;
+    }
+
+    tbody tr:hover td {
+      background: rgba(29, 78, 137, 0.025);
+    }
+  }
+
+  .aisys-glossary-list {
+    padding-left: 1.15rem;
+
+    > li {
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--ed-rule);
+      margin: 0;
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+  }
+}
+
+// 13.9 Minimal-Math Formula Decoder Cards (.aisys-eq) & Quick Math Symbol Decoder Grid (.aisys-symbols)
+.main-content .aisys-eq {
+  max-width: none;
+  margin: 1.15rem 0 1.5rem;
+  border: 1px solid var(--ed-rule-strong);
+  border-left: 4px solid var(--ed-navy);
+  border-radius: 10px;
+  background: var(--ed-bg);
+  box-shadow: 0 1px 2px rgba(15, 30, 58, 0.04), 0 4px 14px rgba(15, 30, 58, 0.04);
+  overflow: hidden;
+  font-family: var(--ed-sans);
+}
+
+.main-content .aisys-eq-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  background: var(--ed-paper);
+  border-bottom: 1px solid var(--ed-rule);
+}
+
+.main-content .aisys-eq-formula {
+  font-family: var(--ed-mono);
+  font-size: var(--fs-16);
+  font-weight: 700;
+  color: var(--ed-ink);
+  background: var(--ed-bg);
+  border: 1px solid var(--ed-rule-strong);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.main-content .aisys-eq-plain {
+  max-width: none;
+  margin: 0;
+  padding: 0.8rem 1rem 0.7rem;
+  font-family: var(--ed-serif);
+  font-size: var(--fs-16);
+  line-height: 1.55;
+  color: var(--ed-ink);
+}
+
+.main-content .aisys-eq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.main-content .aisys-eq-box {
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: var(--ed-paper);
+  border: 1px solid var(--ed-rule);
+  font-size: var(--fs-15);
+  line-height: 1.5;
+  color: var(--ed-text);
+
+  p:first-child {
+    margin-top: 0;
+    font-weight: 700;
+    color: var(--ed-ink);
+    margin-bottom: 0.4rem;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  li {
+    max-width: none;
+    margin: 0.25rem 0;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  &--example {
+    background: var(--ed-green-tint);
+    border-color: rgba(42, 106, 71, 0.28);
+
+    p:first-child {
+      color: var(--ed-green);
+    }
+  }
+}
+
+.main-content .aisys-symbols {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 1rem 0 1.4rem;
+  padding: 0.85rem;
+  background: var(--ed-paper);
+  border: 1px solid var(--ed-rule);
+  border-radius: 10px;
+  font-family: var(--ed-sans);
+}
+
+.main-content .aisys-sym-item {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--ed-bg);
+  border: 1px solid var(--ed-rule);
+  border-radius: 7px;
+}
+
+.main-content .aisys-sym-glyph {
+  flex: 0 0 auto;
+  min-width: 2.5rem;
+  text-align: center;
+  padding: 0.15rem 0.4rem;
+  border-radius: 5px;
+  background: var(--ed-navy-tint);
+  color: var(--ed-navy);
+  font-family: var(--ed-mono);
+  font-weight: 700;
+  font-size: var(--fs-14);
+}
+
+.main-content .aisys-sym-desc {
+  min-width: 0;
+  font-size: var(--fs-14);
+  line-height: 1.4;
+  color: var(--ed-text);
+
+  strong {
+    color: var(--ed-ink);
+  }
+}
+
+// 13.10 Reduced motion, responsive single-column safeguards, and print cleanup
 @media (prefers-reduced-motion: no-preference) {
   body.aisys-page .main-content .course-diagram,
   .main-content .aisys-hero-step,
@@ -4768,6 +4997,7 @@ dialog.aisys-lightbox {
 }
 
 @media print {
+  .main-content .aisys-fig-bar,
   .main-content .aisys-glossary-bar,
   .main-content .aisys-zoom-btn,
   dialog.aisys-lightbox,
@@ -4777,12 +5007,16 @@ dialog.aisys-lightbox {
 
   .main-content .aisys-hero,
   .main-content .aisys-story,
+  .main-content .aisys-eq,
+  .main-content .aisys-symbols,
   body.aisys-page .main-content .course-diagram {
     box-shadow: none;
     break-inside: avoid;
   }
 
-  .main-content .aisys-hero {
+  .main-content .aisys-hero,
+  .main-content .aisys-eq,
+  .main-content .aisys-eq-top {
     background: var(--ed-bg);
   }
 }

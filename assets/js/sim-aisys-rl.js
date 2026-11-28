@@ -323,7 +323,20 @@
       btn.addEventListener("click", () => openLightbox(idx, btn));
       entry.img.style.cursor = "zoom-in";
       entry.img.addEventListener("click", () => openLightbox(idx, btn));
-      entry.figure.append(btn);
+
+      const bar = el("div", { className: "aisys-fig-bar" },
+        el("span", {
+          className: "aisys-fig-label",
+          textContent: `Diagram ${idx + 1} of ${figures.length} · Click image to zoom`
+        }),
+        btn
+      );
+      const scrollWrap = entry.figure.querySelector(".diagram-scroll");
+      if (scrollWrap) {
+        scrollWrap.before(bar);
+      } else {
+        entry.figure.prepend(bar);
+      }
     });
   }
 
