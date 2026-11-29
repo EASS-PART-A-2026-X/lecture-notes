@@ -305,6 +305,7 @@
       } else {
         dialog.setAttribute("open", "");
       }
+      stage.scrollTo(0, 0);
       closeBtn.focus();
     }
 
