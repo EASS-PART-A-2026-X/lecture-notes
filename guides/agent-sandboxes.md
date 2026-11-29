@@ -108,6 +108,8 @@ Docker Desktop commonly runs Linux containers inside a Linux VM. That does not c
 
 For the course, use trusted project dependencies and a disposable workspace. Running arbitrary Internet code or adversarial multi-tenant submissions requires a stronger, reviewed design than this classroom lab.
 
+**Go deeper (optional):** After Lectures 8–10, [Complete sandbox architecture: from silicon to product](ai-systems-03-environments-state-roadmap.md#complete-sandbox-architecture-from-silicon-to-product) maps 21 components across six domains, from KVM and the guest agent to snapshots, fleet scheduling and product APIs. Read it in the bonus environments lesson after its fleet overview.
+
 ## Design a bounded agent run
 
 Use the same plan for a coding assistant and for a product agent, adapting the allowed operations:
