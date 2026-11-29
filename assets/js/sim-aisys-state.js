@@ -253,7 +253,7 @@
 
     const imgEl = el("img", { className: "aisys-lb-img", alt: "" });
     const capEl = el("p", { className: "aisys-lb-caption" });
-    const stage = el("div", { className: "aisys-lb-stage", attrs: { tabindex: "0" } }, imgEl);
+    const stage = el("div", { className: "aisys-lb-stage", attrs: { role: "region", tabindex: "0", "aria-label": "Diagram viewer; scroll horizontally and vertically to read all labels" } }, imgEl);
 
     const dialog = el("dialog", {
       id: "aisys-lightbox",
@@ -287,11 +287,13 @@
       const entry = figures[activeIdx];
       imgEl.src = entry.img.currentSrc || entry.img.src;
       imgEl.alt = entry.img.alt || "Course diagram";
+      imgEl.classList.toggle("sandbox-architecture-diagram", entry.img.classList.contains("sandbox-architecture-diagram"));
       const strong = entry.cap ? entry.cap.querySelector("strong") : null;
       titleEl.textContent = strong ? strong.textContent : `Diagram ${activeIdx + 1}`;
       capEl.textContent = entry.cap ? entry.cap.textContent.replace(/On a narrow screen, scroll sideways\.\s*/i, "").replace(/Open the diagram at full size\.?\s*$/i, "").trim() : "";
       counterEl.textContent = `${activeIdx + 1} / ${figures.length}`;
       syncZoom();
+      stage.scrollTo(0, 0);
     }
 
     function openAt(idx, trigger) {
