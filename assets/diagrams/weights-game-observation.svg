@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 570" role="img" aria-labelledby="t d">
+  <title id="t">A model decision is only one part of the game controller</title>
+  <desc id="d">The game owns positions and shots. Application geometry reads those values and supplies the symbolic observation shot none, target right. The model and inference engine score four allowed labels. Application code selects right and the game applies that button. The next state supplies another observation. The diagram shows distinct responsibilities rather than claiming that the model sees pixels.</desc>
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L9 5 L1 9 Z" fill="#3b4453"/></marker>
+  </defs>
+  <rect width="960" height="570" fill="#ffffff"/>
+  <g font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" fill="#0f1e3a" text-anchor="middle">
+    <text x="480" y="37" font-size="25" font-weight="700">Who computes what before a button is pressed?</text>
+    <text x="480" y="67" font-size="18" fill="#535c6b">One supplied screenshot trace; no benchmark or pixel-perception claim</text>
+    <rect x="35" y="120" width="240" height="108" rx="6" fill="#f3f6fa" stroke="#1d4e89" stroke-width="2"/>
+    <text x="155" y="153" font-size="22" font-weight="700">Game state</text>
+    <text x="155" y="182" font-size="18">positions and shots</text>
+    <text x="155" y="209" font-size="18">owned by the game</text>
+    <rect x="360" y="120" width="240" height="108" rx="6" fill="#f7f5ef" stroke="#3b4453" stroke-width="2"/>
+    <text x="480" y="153" font-size="22" font-weight="700">Application geometry</text>
+    <text x="480" y="182" font-size="18">reads the game's memory</text>
+    <text x="480" y="209" font-size="18">computes relations</text>
+    <rect x="685" y="120" width="240" height="108" rx="6" fill="#f7f5ef" stroke="#3b4453" stroke-width="2"/>
+    <text x="805" y="153" font-size="22" font-weight="700">Model observation</text>
+    <text x="805" y="183" font-size="19">shot none, target right</text>
+    <text x="805" y="209" font-size="18">short prepared input</text>
+    <rect x="685" y="342" width="240" height="108" rx="6" fill="#eff6f6" stroke="#22616b" stroke-width="2"/>
+    <text x="805" y="375" font-size="22" font-weight="700">Model + engine</text>
+    <text x="805" y="404" font-size="18">score left / right</text>
+    <text x="805" y="431" font-size="18">and fire / wait</text>
+    <rect x="360" y="342" width="240" height="108" rx="6" fill="#f7f5ef" stroke="#3b4453" stroke-width="2"/>
+    <text x="480" y="375" font-size="22" font-weight="700">Application choice</text>
+    <text x="480" y="404" font-size="18">select an allowed label</text>
+    <text x="480" y="431" font-size="18">right in this trace</text>
+    <rect x="35" y="342" width="240" height="108" rx="6" fill="#f3f6fa" stroke="#1d4e89" stroke-width="2"/>
+    <text x="155" y="375" font-size="22" font-weight="700">Game action</text>
+    <text x="155" y="404" font-size="18">apply the button</text>
+    <text x="155" y="431" font-size="18">advance the world</text>
+    <g fill="none" stroke="#3b4453" stroke-width="2.5" marker-end="url(#a)">
+      <path d="M277 173 H352"/>
+      <path d="M602 173 H677"/>
+      <path d="M805 230 V334"/>
+      <path d="M683 396 H608"/>
+      <path d="M358 396 H283"/>
+      <path d="M155 340 V236"/>
+    </g>
+    <text x="316" y="159" font-size="18">read</text>
+    <text x="640" y="159" font-size="18">describe</text>
+    <text x="845" y="286" font-size="18">infer</text>
+    <text x="645" y="380" font-size="18">rank</text>
+    <text x="320" y="380" font-size="18">apply</text>
+    <text x="94" y="287" font-size="18">advance</text>
+    <path d="M35 486 H925" fill="none" stroke="#ddd7ca" stroke-width="2"/>
+    <text x="480" y="519" font-size="20" font-weight="700">Measure the model decision and the whole control loop separately.</text>
+    <text x="480" y="547" font-size="18" fill="#535c6b">Displayed scores are not a guarantee of correct actions or calibrated success probabilities.</text>
+  </g>
+</svg>

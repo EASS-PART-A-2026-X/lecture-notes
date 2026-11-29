@@ -43,6 +43,8 @@ Before your first session with a coding agent, follow these five rules. They tak
 | 8 | [the container lab](#disposable-container-lab) and [Network and model access](#network-and-model-access) | you run three containers and decide which one may reach a model |
 | 10 | [Review and release](#review-and-release) | you harden the containers and decide who may release |
 
+**Optional; not graded:** [From weights to verified work](weights-to-verified-work.md) connects these ideas in a complete demo class: browser game decisions, native inference, training, Linux, an agent repair, and independent checks. A standard-library Python route works without downloading a model.
+
 ## Learning checkpoint
 
 > **You will be able to:**

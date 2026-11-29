@@ -26,7 +26,7 @@ In this course you build, test, run, debug, and explain a useful full-stack appl
 
 ### Reading map
 
-Nineteen guides support the lectures. Student setup and the learning map are required; the reference card collects the commands, ports, status codes and terms you look up most; submission evidence organizes the existing assignment criteria. Use the remaining guides as bridges or optional depth when needed. The PDF is a reference book, not a weekly cover-to-cover reading assignment.
+These guides support the lectures. Student setup and the learning map are required; the reference card collects the commands, ports, status codes and terms you look up most; submission evidence organizes the existing assignment criteria. Use the remaining guides as bridges or optional depth when needed. The PDF is a reference book, not a weekly cover-to-cover reading assignment.
 
 | Guide | Status | When to use it |
 |---|---|---|
@@ -43,6 +43,7 @@ Nineteen guides support the lectures. Student setup and the learning map are req
 | [Model APIs and decisions](guides/model-apis-and-decisions.md) | *Optional depth* | With Lecture 2 for the vocabulary; with Lectures 6–9 to decide whether plain code, a small classifier or a language model should handle a request, and to test that choice offline |
 | [Visual inference engineering](guides/inference-engineering.md) | *Optional depth* | With Lectures 6–10, when you want pictures of what makes a model answer faster or cheaper, and what each speed-up costs |
 | [Agent sandboxes](guides/agent-sandboxes.md) | *Optional depth* | Its [Week 1 minimum](guides/agent-sandboxes.md#week-1-minimum) (five rules) before your first session with a coding assistant; the rest with Lectures 6, 8 and 10 |
+| [Optional class: weights to verified work](guides/weights-to-verified-work.md) | *Optional; not graded* | After Lectures 6–9: connect browser games, native inference, training, Linux execution, an agent repair, and independent verification in a three-hour or 90-minute class (estimates); includes a model-free Python lab |
 | [Manifests, skills and evals](guides/engineering-contracts.md) | *Optional depth* | With Lectures 8–10: for each configuration file you already use, who reads it and what actually stops a rule from being broken |
 | [CLI-first agents](guides/cli-first-agents.md) | *Optional depth* | After Lectures 6–10: give an assistant one small command with predictable input and output before adding heavier tool connections |
 | [Visual system walkthrough](guides/system-walkthrough.md) | *Optional depth* | With Lectures 3 and 7–10: follow one request through your services and database, then predict where it can fail |

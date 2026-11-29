@@ -350,3 +350,7 @@ When a fence is file content, make its destination explicit with a `figure.file-
 The `stylesheet_cache.rb` hook versions the two generated theme stylesheet URLs from the Sass sources, site configuration and Gemfile lock. This lets returning browsers fetch a visual release without changing the static asset paths. The rendered component checks verify those versioned links.
 
 Use a neutral **File example** caption when the surrounding instructions decide whether to create or edit. Preserve first-line filename comments and qualifiers inside code: an excerpt, continuation, scratch demo or optional network request must not be presented as a complete required file. Do not wrap terminal output or infer filenames from imports.
+
+## Optional weights-to-work class
+
+`python3 .github/scripts/check_weights_lab.py` executes the public learning fixtures linked from `guides/weights-to-verified-work.md`: the intentional failing baseline, the 19-case reference, real bigram training and unchanged weights during sampling, and controller scoring including invalid output. It uses standard-library Python only; it does not reproduce upstream browser, assembly, Linux/Wasm, or KVM systems. Keep the code in `assets/labs/weights-to-work` as the single source, keep all reference answers explicitly public, and preserve the required product stack and course schedule.

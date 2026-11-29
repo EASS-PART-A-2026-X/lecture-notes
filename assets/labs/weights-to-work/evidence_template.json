@@ -1,0 +1,21 @@
+{
+  "team": "",
+  "date": "",
+  "model_id": "",
+  "engine_and_version": "",
+  "hardware_and_browser": "",
+  "prompt": "",
+  "sampling_settings_or_unknown": "",
+  "tools_available": [],
+  "network_access": "",
+  "working_directory": "",
+  "wall_seconds_or_unmeasured": "",
+  "tool_calls_or_unmeasured": "",
+  "test_command": "",
+  "test_exit_code": null,
+  "test_summary": "",
+  "changed_files": [],
+  "test_hashes_before_and_after": {},
+  "unverified_claims": [],
+  "conclusion_and_limits": ""
+}

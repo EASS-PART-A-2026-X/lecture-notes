@@ -79,6 +79,9 @@ jobs:
       - name: Execute printed decision routing lab
         run: python3 .github/scripts/check_decision_lab.py
 
+      - name: Execute optional weights-to-work classroom lab
+        run: python3 .github/scripts/check_weights_lab.py
+
       - name: Validate the printed Compose manifest
         run: python3 .github/scripts/check_compose.py
 
