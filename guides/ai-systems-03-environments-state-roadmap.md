@@ -139,7 +139,7 @@ A container lab asks, “what can this process reach?” A sandbox service must 
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Six domains group hardware, host, guest, node services, distributed services and product APIs., scroll horizontally">
-    <img src="../assets/diagrams/sandbox-six-domains.svg" alt="Six domains group hardware, host, guest, node services, distributed services and product APIs." width="640" height="670">
+    <img class="sandbox-architecture-diagram" src="../assets/diagrams/sandbox-six-domains.svg" alt="Six domains group hardware, host, guest, node services, distributed services and product APIs." width="640" height="670">
   </div>
   <figcaption><strong>Read from foundations to responsibilities.</strong> The node and fleet services manage the execution stack beside them. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-six-domains.svg">Open the diagram at full size</a>.</figcaption>
 </figure>
@@ -187,7 +187,7 @@ A client asks the API to create a sandbox from a template. The fleet chooses a n
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="The fleet places work; a contained VMM configures KVM to run guest code on the CPU., scroll horizontally">
-    <img src="../assets/diagrams/sandbox-execution-path.svg" alt="The fleet places work; a contained VMM configures KVM to run guest code on the CPU." width="640" height="658">
+    <img class="sandbox-architecture-diagram" src="../assets/diagrams/sandbox-execution-path.svg" alt="The fleet places work; a contained VMM configures KVM to run guest code on the CPU." width="640" height="658">
   </div>
   <figcaption><strong>Control requests and CPU execution follow different paths.</strong> A guest syscall does not traverse all 21 components. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-execution-path.svg">Open the diagram at full size</a>.</figcaption>
 </figure>
@@ -207,7 +207,7 @@ The execution vocabulary is **Build → Create → Execute → Checkpoint → Fo
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="A coordinated checkpoint becomes two independent branches; remote effects remain outside it., scroll horizontally">
-    <img src="../assets/diagrams/sandbox-checkpoint-fork.svg" alt="A coordinated checkpoint becomes two independent branches; remote effects remain outside it." width="640" height="652">
+    <img class="sandbox-architecture-diagram" src="../assets/diagrams/sandbox-checkpoint-fork.svg" alt="A coordinated checkpoint becomes two independent branches; remote effects remain outside it." width="640" height="652">
   </div>
   <figcaption><strong>Preserve matching state, then give each branch its own future.</strong> A disk copy alone does not capture a running VM. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-checkpoint-fork.svg">Open the diagram at full size</a>.</figcaption>
 </figure>

@@ -5020,3 +5020,16 @@ body.aisys-page .main-content {
     background: var(--ed-bg);
   }
 }
+
+// Preserve the 16-unit SVG labels at their authored size on phones.
+// Keep print sizing under the existing print rules.
+@media screen {
+  .main-content .course-diagram img.sandbox-architecture-diagram,
+  dialog.aisys-lightbox .aisys-lb-img.sandbox-architecture-diagram {
+    min-width: 40rem;
+  }
+
+  dialog.aisys-lightbox .aisys-lb-stage.is-zoomed .aisys-lb-img.sandbox-architecture-diagram {
+    min-width: 56rem;
+  }
+}
