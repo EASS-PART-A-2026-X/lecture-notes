@@ -52,7 +52,7 @@
 - **Supervised Fine-Tuning (`SFT`), cross-entropy (`L_SFT`), clipping (`ε_clip`), &amp; partial rollouts:** Part 2's imitation tuning (`SFT` with loss `−ln(p)`), RL step-size guardrail (`[1 − ε_clip, 1 + ε_clip]`), and saving unfinished long rollouts across steps (`Kimi k1.5`).
 - **Roofline, bandwidth, latent, &amp; sparse:** the *roofline* caps serving speed by compute or memory *bandwidth* (bytes/sec); *latent* means compressed internal vectors; *sparse* means reading only selected tokens/experts.
 - **Gradient, logit, tokenizer, `RNG`, &amp; Chinchilla:** *gradient* updates weights; *logit* is a raw pre-probability score; a *tokenizer* splits text into integer `token_ids`; an *RNG* (Random Number Generator) seed makes sampling reproducible; *Chinchilla* (`D ≈ 20 · N`) is the classic compute-optimal token-to-weight ratio.
-- **Rootless microVMs (`Firecracker`, `gVisor`), `socket`, &amp; harness:** *rootless* sandboxes run without admin privileges; `Firecracker`/`gVisor` isolate the OS kernel; a *socket* is a network connection endpoint; a *harness* drives the agent's tool loop.
+- **MicroVMs, userspace kernels, `socket`, &amp; harness:** Firecracker runs a separate guest kernel using KVM; gVisor interposes a userspace application kernel. *Rootless* describes a privilege configuration, not either technology by itself; a *socket* is a network connection endpoint; a *harness* drives the agent's tool loop.
 - **Immutable, content-addressed, checkpoint, lease, &amp; at-least-once:** *immutable* images never mutate in place; *content-addressed* caches key artifacts by hash; a *checkpoint* saves progress; a *lease* gives a worker temporary ownership so crashed jobs retry safely under *at-least-once* delivery.
 - **Reward hacking, flakiness, exfiltration, fault injection, multi-tenant, &amp; compounding:** *reward hacking* is gaming a weak grader; *flakiness* is nondeterministic test failure; *exfiltration* is stealing secrets out of a sandbox; *fault injection* deliberately triggers crashes during testing; *multi-tenant* keeps separate *tenant* users isolated on shared hardware; *compounding* means small per-hop errors multiplying over chained steps (`0.969^k`).
 - **Ordered tuple (`S_t = (...)`) &amp; Greek letters (`λ`, `τ`, `θ_v`, `ρ_t`, `σ_r`, `π`):** a *tuple* is a fixed, ordered bundle of snapshot fields; `λ` denotes rate/speed (tasks per minute), `τ` is a safety ceiling, `θ_v` is weight version `v`, `π` is token probability, `ρ_t` is `π_new / π_old`, and `σ_r` is score spread across tries.
@@ -64,6 +64,7 @@
 <summary>On this page</summary>
 
 - [Stages 11–12: four fleets and fast sandboxes](#stages-1112-four-fleets-and-fast-sandboxes)
+- [Complete sandbox architecture: from silicon to product](#complete-sandbox-architecture-from-silicon-to-product)
 - [Case study: TimeTravelContainer and OpenShell](#case-study-timetravelcontainer-and-openshell)
 - [Stage 8: task factory and independent verifiers](#stage-8-task-factory-and-independent-verifiers)
 - [The Rewind Wall: unified state and cross-model K_t](#the-rewind-wall-unified-state-and-cross-model-k_t)
@@ -96,7 +97,7 @@ Traditional ML had two machine pools: training GPUs and inference GPUs. To let o
 | **4. Verifiers** | Isolated CPUs/GPUs | Hidden tests &amp; graders | Reward hacking &amp; flakiness → separate trust boundary |
 | **Control plane** | CPUs + Postgres / event log | Leases, budgets, state tracking | Slow controller → send IDs/refs, never large weights |
 
-[Agent sandboxes](agent-sandboxes.md) explains why ordinary containers need `--network none`, `--read-only`, and `--cap-drop ALL` (or microVMs like Firecracker / gVisor). At RL scale, two speedups connect directly back to Part 1's capacity law:
+[Agent sandboxes](agent-sandboxes.md) explains why ordinary containers need `--network none`, `--read-only`, and `--cap-drop ALL` (or microVMs like Firecracker, or a userspace kernel such as gVisor). At RL scale, two speedups connect directly back to Part 1's capacity law:
 
 1. **Standardized environment API:** [OpenEnv](https://github.com/openenv/OpenEnv) standardizes `reset(task, seed)`, `step(action)`, and `state()`. Adding proposed `snapshot()`, `restore(id)`, and `fork(id)` operations lets parallel reasoning branches share a pre-built repo without running `uv sync` or `npm install` from scratch every time.
 2. **Build &amp; artifact caching:** Prepared base images, copy-on-write filesystems, and content-addressed build caches keep sandbox completion speed (written `λ_environment` — how many finished sandboxes return per minute) fast enough that GPUs stay fed.
@@ -122,11 +123,127 @@ Step through how execution environments evolved to keep pace with GPU fleets:
 
 1. **Plain containers.** Fast to start, but default mounts and network routes risk leaking host secrets or letting code alter your checkout.
 2. **Hardened containers.** Add `--network none`, `--read-only`, `--cap-drop ALL`, and non-root `UIDs` (User IDs, like `sandbox_probe.py`) to block exfiltration.
-3. **MicroVMs &amp; user-space kernels.** Firecracker and gVisor isolate each sandbox's kernel boundary so hostile model code cannot exploit a shared host kernel.
+3. **MicroVMs &amp; user-space kernels.** Firecracker runs a separate guest kernel; gVisor interposes a userspace application kernel. Both reduce direct exposure of the host kernel; neither eliminates escape risk.
 4. **Warm pools + CoW snapshots.** Pre-warmed base images and copy-on-write forks cut cold setup from minutes to sub-second branching.
 5. **Locked verifiers (Harbor, OpenEnv).** Hidden tests sit outside the agent's writable disk so agents cannot cheat or confuse crashes with bad answers.
 
 </div>
+
+## Complete sandbox architecture: from silicon to product
+
+**Optional; not graded:** Read this after the fleet overview above, with Lectures 8–10. Lecture 8 supplies containers, volumes and networks; Lecture 9 supplies failure and cost questions; Lecture 10 supplies CI, identity and release boundaries. The [agent sandbox lab](agent-sandboxes.md#disposable-container-lab) is the practical prerequisite. This architecture is a reading and design exercise, with no extra infrastructure to install.
+
+A container lab asks, “what can this process reach?” A sandbox service must also answer, “which machine runs it, who preserves its state, and how does a client control it?” The following **21 components across six domains** organize those responsibilities. This is a proposed design model, not a universal standard, a list of required services, or a strictly sequential stack. One implementation may combine several components.
+
+### Six domains and their components
+
+<figure class="course-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Six domains group hardware, host, guest, node services, distributed services and product APIs., scroll horizontally">
+    <img src="../assets/diagrams/sandbox-six-domains.svg" alt="Six domains group hardware, host, guest, node services, distributed services and product APIs." width="640" height="670">
+  </div>
+  <figcaption><strong>Read from foundations to responsibilities.</strong> The node and fleet services manage the execution stack beside them. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-six-domains.svg">Open the diagram at full size</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+Hardware (1–3) supports the host and hypervisor (4–8), which run the guest (9–13). Node infrastructure (14–17) manages local execution, storage, snapshots and networking. Distributed infrastructure (18–19) shares state and places work across nodes. Platform and products (20–21) expose this machinery to users. All eight cross-cutting systems apply throughout.
+
+</details>
+
+| Component | Responsibility | Concrete example or boundary |
+|---|---|---|
+| **I · Hardware** | Physical foundation | Components 1–3 |
+| 1 · Physical hardware | Compute, memory, storage and network capacity | CPU, RAM, NVMe, NIC; NUMA locality affects access cost |
+| 2 · Firmware and microcode | Initialization and low-level fixes | Firmware configures boot; secure boot verifies a configured boot chain |
+| 3 · Hardware virtualization | Guest CPU/memory isolation mechanisms | VT-x / AMD-V, EPT / NPT; IOMMU for DMA isolation when used |
+| **II · Host and hypervisor** | Run and contain the VM implementation | Components 4–8 |
+| 4 · Host OS | Scheduling, memory, interrupts and I/O | Linux schedules VMM and vCPU threads |
+| 5 · Hypervisor | Hardware-assisted guest execution and memory isolation | KVM in the Linux kernel |
+| 6 · Host containment | Restrict host-side VM processes | Jailer, seccomp, namespaces, cgroups, Linux security modules (LSMs) |
+| 7 · Virtual machine monitor (VMM) | Configure the VM and implement its device model | Firecracker, Cloud Hypervisor or QEMU using KVM |
+| 8 · Virtual devices | Expose block, network and host/guest communication | Virtio-block, virtio-net and vsock, where supported |
+| **III · Guest execution** | Run the submitted program | Components 9–13 |
+| 9 · Guest kernel | Syscalls, filesystems and TCP/IP | A separate Linux kernel in this microVM design |
+| 10 · Guest init | Boot and supervise processes | PID 1 starts required guest services |
+| 11 · Guest agent | Controlled execution and file/lifecycle RPC | A privileged service inside the guest; authenticate its control channel |
+| 12 · Application runtime | Language and dependency environment | Python, Node.js, JVM and libraries |
+| 13 · Workload | The actual task | User code, agent tools, builds or services |
+| **IV · Node infrastructure** | Manage one execution host | Components 14–17 |
+| 14 · Node runtime | Provision, allocate and reconcile | Start/stop VMMs; enforce requested CPU/RAM and cleanup |
+| 15 · Storage engine | Manage disk state | Block devices, copy-on-write (CoW) and persistent volumes |
+| 16 · Snapshot engine | Coordinate checkpoints, restore and fork | Match VM memory/CPU/device state with the right disk state |
+| 17 · Network engine | Connectivity and isolation | TAP interfaces, routes, DNS, ingress and egress policy |
+| **V · Distributed infrastructure** | Coordinate multiple hosts | Components 18–19 |
+| 18 · Distributed state plane | Distribute and retain immutable state | Content-addressed storage (CAS), caches, replication and images |
+| 19 · Fleet control plane | Place work and recover ownership | Scheduling, capacity, leases and fencing stale owners |
+| **VI · Platform and product** | Make execution programmable and useful | Components 20–21 |
+| 20 · Execution platform | User-facing execution contracts | APIs, SDKs, templates and execution directed acyclic graphs (DAGs) |
+| 21 · Products | Deliver a workflow | AI sandboxes, CI runners, serverless or scientific computing |
+
+### Trace one execution request
+
+A client asks the API to create a sandbox from a template. The fleet chooses a node; its runtime prepares storage and networking, launches a contained VMM, and boots or restores a guest. The guest agent starts the program and streams its output. The runtime reports observed status back to the platform.
+
+<figure class="course-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="The fleet places work; a contained VMM configures KVM to run guest code on the CPU., scroll horizontally">
+    <img src="../assets/diagrams/sandbox-execution-path.svg" alt="The fleet places work; a contained VMM configures KVM to run guest code on the CPU." width="640" height="658">
+  </div>
+  <figcaption><strong>Control requests and CPU execution follow different paths.</strong> A guest syscall does not traverse all 21 components. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-execution-path.svg">Open the diagram at full size</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+The fleet control plane tells the node runtime where to create a sandbox. The runtime launches a VMM under host containment. The VMM uses the KVM API to configure and run vCPUs; host Linux schedules their threads. Inside the guest, the agent launches a language runtime, and workload syscalls enter guest Linux. Guest device I/O uses virtual devices and host backends.
+
+</details>
+
+KVM is the kernel-side virtualization interface; the VMM is the host userspace program controlling it. A jailer contains that host process. Guest namespaces, if used, are another boundary inside the VM. Firecracker uses a guest kernel; gVisor instead interposes a userspace application kernel and does not become a microVM merely by being a sandbox. See the [KVM API](https://docs.kernel.org/virt/kvm/api.html), [Firecracker design](https://github.com/firecracker-microvm/firecracker/blob/main/docs/design.md), [jailer](https://github.com/firecracker-microvm/firecracker/blob/main/docs/jailer.md), and [gVisor architecture](https://gvisor.dev/docs/architecture_guide/intro/).
+
+### Preserve, fork and relocate execution
+
+The execution vocabulary is **Build → Create → Execute → Checkpoint → Fork → Suspend → Restore → Relocate → Destroy**. These are supported operations to design, not a mandatory pipeline: a task may execute and then be destroyed, or restore repeatedly from one checkpoint.
+
+<figure class="course-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="A coordinated checkpoint becomes two independent branches; remote effects remain outside it., scroll horizontally">
+    <img src="../assets/diagrams/sandbox-checkpoint-fork.svg" alt="A coordinated checkpoint becomes two independent branches; remote effects remain outside it." width="640" height="652">
+  </div>
+  <figcaption><strong>Preserve matching state, then give each branch its own future.</strong> A disk copy alone does not capture a running VM. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-checkpoint-fork.svg">Open the diagram at full size</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+Pause or quiesce execution and coordinate VM state, memory and disk state in a versioned manifest. Restore branch A and fork branch B from the immutable base, each with private writes and a distinct identity/network setup. Copy-on-write shares unchanged pages or blocks. External databases, sent webhooks and remote inference KV caches are not included automatically. Relocation must check destination compatibility and prevent the old owner from continuing.
+
+</details>
+
+In Firecracker, snapshot creation emits memory and microVM state files; the platform must retain matching block-device contents separately. Repeated restores can duplicate identity and random state, and network continuity needs handling. Check the [snapshot documentation](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md) for the chosen version. Relocation may use stop/checkpoint/restore; this does not promise transparent live migration. The [Rewind Wall](#the-rewind-wall-unified-state-and-cross-model-k_t) below explains why remote effects require their own recovery contract.
+
+### Eight systems that cross every domain
+
+| System | Responsibility | Design question |
+|---|---|---|
+| Security | Isolation, prevention and containment | What can a compromised guest or VMM reach? |
+| Identity | Authentication, authorization and capabilities | Who may execute, read, fork or destroy this sandbox? |
+| Observability | Logs, metrics, traces and eBPF where appropriate | Can one run be traced from API to node and guest? |
+| Reliability | Reconciliation, failover and disaster recovery | What is restored after a node dies, and who owns it? |
+| Resource management | CPU, RAM, disk, bandwidth and quotas | Are reservations and actual limits enforced together? |
+| Supply chain | Image building, signing, provenance and patching | Which exact kernel, image and dependencies ran? |
+| Verification | Correctness, integrity and conformance | Can the workload alter the check or its evidence? |
+| Economics | Metering, billing, utilization and cost | What does one verified successful run cost? |
+
+The **hypervisor isolates computation**, the **node runtime manages it**, the **state engine preserves and forks it**, the **distributed control plane places and coordinates it**, and the **product platform makes it programmable**. “Distributed operating system for secure, persistent, forkable computation” describes that combined ambition; persistence and safety still depend on the implementation and policy.
+
+**Check yourself:** A node dies after a sandbox sends a webhook and records a checkpoint. Name the components that choose a replacement node, retrieve the checkpoint, launch the guest and prevent duplicate webhook delivery.
+
+<details markdown="1">
+<summary>Show a model answer</summary>
+
+The fleet control plane (19) assigns a new owner and fences the old one. The distributed state plane (18) retrieves available checkpoint artifacts. The node runtime (14), storage (15), snapshot (16) and network (17) engines prepare a compatible guest through the contained VMM (6–8) and KVM (5). The application/controller needs a durable idempotency key and remote delivery contract: restoring the VM does not undo or deduplicate the webhook. Recovery also depends on whether the checkpoint reached durable storage before the failure.
+
+</details>
 
 ## Case study: TimeTravelContainer and OpenShell
 
