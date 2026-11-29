@@ -47,6 +47,7 @@ defaults:
   - { scope: { path: "guides/model-apis-and-decisions.md" }, values: { title: "Model APIs and decisions", nav_order: 22 } }
   - { scope: { path: "guides/inference-engineering.md" }, values: { title: "Visual inference engineering", nav_order: 23 } }
   - { scope: { path: "guides/agent-sandboxes.md" }, values: { title: "Agent sandboxes", nav_order: 24 } }
+  - { scope: { path: "guides/weights-to-verified-work.md" }, values: { title: "Optional class · Weights to work", nav_order: 24.5 } }
   - { scope: { path: "guides/engineering-contracts.md" }, values: { title: "Manifests, skills and evals", nav_order: 25 } }
   - { scope: { path: "guides/cli-first-agents.md" }, values: { title: "CLI-first agents", nav_order: 26 } }
   - { scope: { path: "guides/system-walkthrough.md" }, values: { title: "Visual system walkthrough", nav_order: 27 } }
@@ -56,6 +57,8 @@ defaults:
   - { scope: { path: "guides/ai-systems-01-model-and-serving.md" }, values: { title: "Part 1 · Building and serving models", nav_order: 31 } }
   - { scope: { path: "guides/ai-systems-02-rl-and-rollouts.md" }, values: { title: "Part 2 · RL, rollouts and staleness", nav_order: 32 } }
   - { scope: { path: "guides/ai-systems-03-environments-state-roadmap.md" }, values: { title: "Part 3 · Environments, state and roadmap", nav_order: 33 } }
+
+  - { scope: { path: "assets/labs" }, values: { nav_exclude: true, search_exclude: true } }
 
 # Just the Docs
 color_scheme: eass # _sass/color_schemes/eass.scss: ink navy on white, warm paper; oxblood only for deadlines and failures
