@@ -108,6 +108,41 @@ Docker Desktop commonly runs Linux containers inside a Linux VM. That does not c
 
 For the course, use trusted project dependencies and a disposable workspace. Running arbitrary Internet code or adversarial multi-tenant submissions requires a stronger, reviewed design than this classroom lab.
 
+### Levels of sandboxing and virtualization
+
+Read these levels as **different boundaries you can combine**, rather than a ladder that automatically makes code safe. An OS sandbox can constrain a container or a VMM; a container can run inside a VM. A microVM is a smaller VM design, not an extra security level above every conventional VM.
+
+<figure class="course-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Sandbox isolation levels, scroll horizontally">
+    <img class="sandbox-architecture-diagram" src="../assets/diagrams/sandbox-isolation-levels.svg" alt="Five isolation mechanisms: dependencies, OS policy, containers, gVisor and separate-kernel VMs." width="640" height="840">
+  </div>
+  <figcaption><strong>Ask where the program's requests are enforced.</strong> Sharing dependencies, sharing a kernel and running a separate kernel are different boundaries. <span class="screen-only">On a narrow screen, scroll sideways.</span> <a href="../assets/diagrams/sandbox-isolation-levels.svg">Open the diagram at full size</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+1. **Dependencies and source copies:** a virtual environment separates installed packages; a worktree separates candidate files. Neither stops code from using the user's reachable files or network.
+2. **OS process sandbox:** kernel-enforced policy restricts operations such as reading a path, spawning a process or opening a connection. Coverage depends on the OS and configuration; it does not create a new kernel.
+3. **Restricted container:** namespaces separate process, filesystem and network views; cgroups constrain resource consumption. Capabilities, seccomp and Linux security modules restrict authority. Ordinary containers still use the Linux host's kernel.
+4. **Userspace application kernel:** gVisor handles application syscalls through its own kernel implementation, reducing direct exposure to host-kernel interfaces. Its implementation still uses host facilities; compatibility and performance depend on the workload.
+5. **VM or microVM:** applications call a separate guest kernel. A VMM and hypervisor provide virtual CPUs, memory and devices; host containment restricts the VMM. Host integrations and virtual devices remain part of the attack surface.
+
+At every level, explicitly granted mounts, credentials and network paths remain reachable. A managed sandbox service describes who operates the system, not which isolation mechanism it uses.
+
+</details>
+
+**What each isolates:** levels 1–3 separate packages/files, permitted operations, or OS resource views respectively. Level 4 adds an application-kernel boundary; level 5 adds a guest-kernel and virtual-machine boundary. None makes model decisions correct or protects a secret deliberately handed to the workload. Resource limits, outbound policy and trusted verification still need explicit design. Compare [Docker's security model](https://docs.docker.com/engine/security/) with [gVisor's architecture](https://gvisor.dev/docs/architecture_guide/intro/).
+
+**Predict:** Two ordinary containers run inside Docker Desktop's Linux VM. Does each container get its own guest kernel?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. Both ordinary containers share the Linux VM's kernel. The VM separates that Linux environment from the desktop host, while container policy separates the containers' resource views. A separate microVM per workload would introduce another guest-kernel boundary.
+
+</details>
+
 **Go deeper (optional):** After Lectures 8–10, [Complete sandbox architecture: from silicon to product](ai-systems-03-environments-state-roadmap.md#complete-sandbox-architecture-from-silicon-to-product) maps 21 components across six domains, from KVM and the guest agent to snapshots, fleet scheduling and product APIs. Read it in the bonus environments lesson after its fleet overview.
 
 ## Design a bounded agent run
