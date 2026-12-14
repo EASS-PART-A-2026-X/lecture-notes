@@ -1,17 +1,39 @@
 # Lecture 1 · Environment, Git, Docker and AI-assisted coding
 
 <!-- {% raw %} -->
-[← Course home](../README.md) · [Next: Lecture 2 →](02-http-fastapi-pydantic.md)
+[← Course home](../README.md) · [← Previous: Learning map](../guides/learning-map.md) · [Next: Lecture 2 →](02-http-fastapi-pydantic.md)
+
+**Why didn’t my last edit reach the commit?**
+
+<figure class="lesson-trace">
+  <figcaption>One file</figcaption>
+  <ol>
+    <li>Edit the file.</li>
+    <li>Stage it with <code>git add</code>.</li>
+    <li>Commit the change.</li>
+  </ol>
+</figure>
+
+You add line A to `README.md` and stage the file. `git commit` records A.
+
+**Predict first:** Now add line B between staging and committing. Without staging again, which lines reach the commit?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Only A. `git add` took a snapshot before you wrote B. Check `git show` for A and open the file to see that B is still there.
+
+</details>
 
 > **At a glance**
 >
-> - **When:** Monday 19 October 2026, 18:00 Israel time (after HIT's opening-event break), on Zoom ([calendar notes](../README.md#calendar-and-13-meeting-schedule))
-> - **You leave with:** a working environment, a one-page product sketch, and 2–3 open-source candidates you checked yourself
-> - **Goals:** say where a command runs and where a change lives, explain image versus container and host versus container port, and review one assistant change ([details](#learning-checkpoint))
-> - **Prerequisites:** [Student setup, Part A](../guides/student-setup.md#part-a-before-the-first-meeting) is done; repair: [readiness check](../guides/engineering-foundations.md#readiness-check)
-> - **Product milestone:** the start of EX1 (due Mon 9 Nov 2026, 23:59): a repo, `/health`, and a product sketch
-> - **Time:** prerequisite check about 10 min the night before; lab about 2 h in and after class; Git undo drill about 10 min before Lecture 2 (estimates)
-> - **Done when:** `curl http://localhost:8000/health` prints `{"status":"ok"}` from code you committed and pushed, and your README has an `## AI use` note
+> - **When:** Monday 19 October 2026, 18:00 Israel time on Zoom, after HIT's opening-event break ([calendar notes](../guides/learning-map.md#calendar-notes))
+> - **You leave with:** working tools, a one-page product sketch and 2–3 verified open-source candidates
+> - **Goals:** [Trace commands, commits and ports; review a change](#learning-checkpoint)
+> - **Prerequisites:** [Setup A](../guides/student-setup.md#part-a-before-the-first-meeting) complete; repair: [readiness check](../guides/engineering-foundations.md#readiness-check)
+> - **Product milestone:** EX1 (due Mon 9 Nov 2026, 23:59): repo, `/health` and sketch
+> - **Time:** about 10 min for checks the night before, 2 h for the lab in and after class, 10 min for Git undo before Lecture 2 (estimates)
+> - **Done when:** `curl http://localhost:8000/health` prints `{"status":"ok"}` from committed, pushed code; README includes `## AI use`
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +58,9 @@
 
 ## Mission
 
-Today you build the workbench for the whole semester: a tiny FastAPI app on your laptop, a container running Python 3.14, a one-page product idea, and 2–3 checked open-source projects. The win you can show: `curl http://localhost:8000/health` prints `{"status":"ok"}` from code you committed and pushed.
+Start the FastAPI app you’ll extend all semester. Push your code and check that `/health` returns `{"status":"ok"}`. Run Python 3.14 in a container, sketch your product and verify 2–3 open-source projects before investing time in a contribution.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -75,26 +99,26 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+- Identify the working directory, uv project, running server and Git branch.
+- Distinguish image from container, host from container port, and commit from push and merge.
+- Give an assistant a bounded task, inspect its diff and demonstrate the result.
 
-- Identify the working directory, uv project, running server, and Git branch before changing code.
-- Explain image versus container, host versus container port, and commit versus push versus merge.
-- Give an assistant one bounded task, inspect its diff, and demonstrate the actual result.
-
-**Predict first:** If an editor says a file was saved but the server still shows old behavior, which directory and process would you inspect first?
+**Predict first:** You saved a file but the server still shows old behavior. Which directory and process would you check first?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-Look at the terminal where the server runs. Run `pwd` there and compare it with the folder your editor saved into. `fastapi dev` prints `Will watch for changes in these directories: [...]` at startup and `WatchFiles detected changes in 'app/main.py'. Reloading...` when it sees your save. If that line never appears, the server was started from another folder or another clone, or it runs in a container, which sees its own copy of the files rather than your edit. Stop it with Ctrl+C and start it again from `backend/`.
+In the server terminal, compare the `fastapi dev` startup line, `Will watch for changes in these directories: [...]`, with your editor’s folder. Saving should trigger `WatchFiles detected changes in 'app/main.py'. Reloading...`. No reload? Check for another folder, clone or a container with its own copy. Stop the server with Ctrl+C, check `pwd` and restart from `backend/`.
 
 </details>
 
-**Bridge if needed:** [Student setup](../guides/student-setup.md) for installs; [Files, environments, and processes](../guides/engineering-foundations.md#files-environments-and-processes) for terminals and processes; [Git you need to operate](../guides/engineering-foundations.md#git-you-need-to-operate) for Git.
+**Bridge if needed:** [Installation](../guides/student-setup.md) · [Files, environments, and processes](../guides/engineering-foundations.md#files-environments-and-processes) · [Git you need to operate](../guides/engineering-foundations.md#git-you-need-to-operate)
 
 ## Concepts
 
 ### Your toolchain
+
+Your terminal runs each command in a particular folder. In today’s project, `uv run fastapi dev` finds FastAPI from `backend/`. One level up, the same command can fail: uv looks for a project in the current folder or a parent, never in a child.
 
 | Tool | What it does for you | Check |
 |---|---|---|
@@ -112,7 +136,7 @@ Look at the terminal where the server runs. Run `pwd` there and compare it with 
 - `.python-version` pins Python (`3.14`), and uv downloads it for you.
 - `.venv/` is the **kitchen**: disposable, git-ignored, rebuilt from the lockfile.
 
-The habit: run everything through `uv run …`. It syncs the environment first, so you never activate a virtual environment or `pip install` into system Python. `uv run` looks for the nearest `pyproject.toml` in the current folder or above it, so *where* you type the command decides which project, and which `.venv`, it uses.
+Run everything through `uv run …`. It finds the nearest `pyproject.toml` in the current folder or above, then syncs that project's `.venv`. No manual activation or `pip install` into system Python.
 
 ### Git and GitHub: commits, branches, pull requests
 
@@ -207,7 +231,7 @@ Bottom panel, the lifecycle of one container from one image: `docker run` create
 
 ### AI-assisted coding: brief, diff, verify, note
 
-AI tools are allowed from week 1 ([rules](../README.md#working-method-ai-use-assessment-and-reproducibility)). The bottleneck has moved from writing code to verifying it: treat AI output like a PR from a stranger.
+AI assistants are allowed and encouraged from week 1; working by hand is fine too. Before an agent runs commands, check [permissions, privacy and cost](../guides/student-setup.md#permissions-privacy-and-cost). Review its work as you would a stranger’s PR.
 
 1. **Brief: a five-line work order.** Write it before you ask. The whole course uses these field names; Lecture 2 adds two more.
 
@@ -226,7 +250,7 @@ AI tools are allowed from week 1 ([rules](../README.md#working-method-ai-use-ass
 
 ### Product scoping: one narrow domain, three services
 
-You grow one product all semester ([requirements](../README.md#three-service-product-requirements)). Narrow beats ambitious: "save and adapt recipes" is buildable; "a food platform" is not. The demo product is **Recipe Box**, and you pick your own domain. A good sketch answers:
+Choose your own domain for [one three-service product](../guides/assignments-and-rules.md#three-service-product-requirements). Our demo, **Recipe Box**, has a narrow scope: "save and adapt recipes", not "a food platform". A good sketch answers:
 
 1. **Why does it exist?** The **purpose**: the need, and the bad situation it prevents. Recipe Box: "recipes saved as screenshots and chat messages get lost and cannot be searched or scaled."
 2. **Who uses it, and for what?** Three user stories: "As a *user*, I can *action* so that *benefit*."
@@ -242,7 +266,7 @@ browser
   -> ai-service  (FastAPI + Pydantic AI)   :8001  (called only by the backend)
 ```
 
-Purpose and operational principle are inspired by concept design in MIT's [6.1040 Software Design (Fall 2026)](https://61040.github.io/fa26/); see [Further study](../guides/further-study.md). EASS is not affiliated with MIT.
+Purpose and operational principle are inspired by concept design in MIT's [6.1040 Software Design (Fall 2026)](https://61040.github.io/fa26/). EASS is not affiliated with MIT.
 
 ### Asking for help: the PARD template
 
@@ -259,7 +283,7 @@ Before asking, write one sentence saying what you think is wrong, and why: see t
 
 ### Open source: choose before you code
 
-You need three PRs **merged** into qualifying projects ([rules](../README.md#open-source-contribution-rule-and-evidence); three per student). Reviews take weeks, and some projects restrict outside or AI-assisted PRs: as of October 2026, Streamlit's CONTRIBUTING says it has paused pull requests from outside its maintainer team. So you check projects before writing code for them.
+Each student needs at least three [qualifying merged PRs](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence). Reviews take weeks, and projects may restrict outside or AI-assisted PRs. As of October 2026, Streamlit's CONTRIBUTING says it has paused pull requests from outside its maintainer team. Check before writing code.
 
 ### SDLC: from a request to running software
 
@@ -339,7 +363,9 @@ Stop: return a reviewable diff and commands/results; do not deploy from the codi
 
 </details>
 
-**Where we practice it:** Lectures 2–3 implement the API and persistence; 4–5 add the browser and tests; 6–9 introduce the separate AI service, boundaries and evaluations; 10 covers CI, security and release. The [agent-driven engineering guide](../guides/agent-driven-development.md) develops delegation and review, and the [software factory lab](../guides/software-factory-lab.md) follows a work order through retained delivery evidence. These remain the same product and course requirements.
+**Where we practice it:** Lectures 2–3 implement the API and persistence; 4–5 add the browser and tests; 6–9 introduce the separate AI service, boundaries and evaluations; 10 covers CI, security and release.
+
+**Go deeper (optional):** Follow one work order through delivery and see which evidence to keep in the [software factory lab](../guides/optional-depth.md#software-factory-lab).
 
 ## Live demo
 
@@ -352,7 +378,7 @@ Stop: return a reviewable diff and commands/results; do not deploy from the codi
 </ul>
 </aside>
 
-**1. Check the tools** (macOS, Linux, WSL; any folder). *Observe the real result.*
+**1. Check the tools** (macOS, Linux, WSL; any folder). *Observe the real result.* Expect six versions.
 
 ```bash
 uv --version
@@ -378,6 +404,8 @@ rm main.py
 ```
 
 **Version note:** since uv 0.12, `uv init --app` creates a packaged `src/` layout; `--no-package` keeps the flat `app/` layout used all semester. uv 0.13 downloads Python 3.15 by default, so we pin `--python 3.14`. (Checked 17 October 2026 with uv 0.13.1: [uv 0.12.0](https://github.com/astral-sh/uv/releases/tag/0.12.0), [uv 0.13.0](https://github.com/astral-sh/uv/releases/tag/0.13.0).)
+
+Create the route that will answer `GET /health` with `{"status":"ok"}`.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Create file</span> <span class="file-example-path">backend/app/main.py</span></figcaption>
@@ -408,7 +436,7 @@ entrypoint = "app.main:app"
 
 </figure>
 
-Start the server from `backend/`, and leave it running. Then open a second terminal.
+Start the server from `backend/`. Look for the listening address, leave it running and open a second terminal.
 
 ```bash
 uv run fastapi dev
@@ -451,7 +479,7 @@ pwd       # must end in /recipe-box
 
 ### Keep local files out of Git with .gitignore
 
-Create `.gitignore` at the repo root (`recipe-box/.gitignore`):
+Create `.gitignore` at the repo root (`recipe-box/.gitignore`) to keep new secrets and generated files out of the staged snapshot:
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Create at repository root</span> <span class="file-example-path">recipe-box/.gitignore</span></figcaption>
@@ -540,14 +568,14 @@ Publish to **EASS-PART-A-2026-X**, the course organization. The instructor uses 
   git push -u origin main
   ```
 
-Then check the owner and continue:
+Check that `nameWithOwner` starts with `EASS-PART-A-2026-X/` before switching branches:
 
 ```bash
 gh repo view --json nameWithOwner,url
 git switch -c add-product-sketch
 ```
 
-Write the product sketch in `README.md` at the repo root (template in the lab), then, still from `recipe-box/`:
+Write the product sketch in `README.md` at the repo root (template in the lab). Merge it through a PR and bring the merge back to local `main`, still from `recipe-box/`:
 
 ```bash
 git add README.md
@@ -581,7 +609,7 @@ docker stop hello
 
 Line 2 prints a `3.14.x` version even without Python 3.14 on your laptop. While `hello` runs, <http://localhost:8080> shows a directory listing served from inside the container, and `docker ps` lists it with `127.0.0.1:8080->8000/tcp`. Pin `python:3.14-slim`, not `python:3-slim`, which now means Python 3.15. Tags can receive updates; Lecture 10 explains exact image digests.
 
-**5. Check an open-source candidate** (any folder). *Observe the real result.* FastAPI is used only to show the commands; it is not a recommendation.
+**5. Check an open-source candidate** (any folder). *Observe the real result.* Look for stars, license, fork status, last push and contribution instructions. FastAPI is an example, not a recommendation.
 
 ```bash
 gh repo view fastapi/fastapi \
@@ -665,10 +693,10 @@ Do every step for **your own** domain. Plan your time:
 
 6. **Open-source shortlist.** Pick 2–3 projects you use or care about and work through the [open-source track](#open-source-track). **Checkpoint:** each table row has a dated star count, a license, and the CONTRIBUTING link you read.
 
-7. **Give an assistant one bounded task** (about 15 min, from `recipe-box/` on an up-to-date `main` with a clean `git status`). No assistant yet? Do the task by hand and write `Tools: none` in the note. Before your first agent session, read [Week 1 minimum](../guides/agent-sandboxes.md#week-1-minimum); [Student setup, Part B](../guides/student-setup.md#part-b-at-the-end-of-lecture-1) has an explain-first prompt to try before this edit and the red flags to watch for.
+7. **Add run instructions** (about 15 min, from your repo root on an up-to-date `main` with a clean `git status`). Finish [Student setup, Part B](../guides/student-setup.md#part-b-at-the-end-of-lecture-1) at the end of Lecture 1, after the demo: check [permissions, privacy and cost](../guides/student-setup.md#permissions-privacy-and-cost) before your first agent session, try the explain-first prompt and watch for red flags. Give the assistant just this task, or do it by hand and write `Tools: none`.
    1. `git switch -c add-run-section`
    2. Write a three-line forecast in your own notes, not the README: minutes by hand versus with the assistant; your chance (0–100%) that the first try passes "Verify with"; the exact verify command.
-   3. Give the assistant this work order:
+   3. Use this work order:
 
       ```text
       Outcome:      README.md gains a "## How to run" section: the exact commands
@@ -688,11 +716,11 @@ Do every step for **your own** domain. Plan your time:
 
    **Checkpoint:** before merging, `git diff main --stat` lists only `README.md`; after merging, your README on GitHub has `## How to run` and an `## AI use` note naming the tool, the help and the check you ran. A red flag to reject: the assistant says it "ran" or "tested" something you did not see run, or suggests `pip install`.
 
-> **EX1 progress:** today you have the repo, `/health`, and the first run instructions (`## How to run`). Lecture 2 adds CRUD, validation and tests; Lecture 3 adds persistent data and a backend Dockerfile. EX1 is due Mon 9 Nov 2026, 23:59 ([assignments](../README.md#assignments-and-deadlines)).
+> **EX1 progress:** You have a repo, `/health` and `## How to run`. Lecture 2 adds CRUD, validation and tests; Lecture 3 adds persistence and a backend Dockerfile. [EX1 is due Mon 9 Nov 2026, 23:59 Israel time](../README.md#assignments-and-deadlines).
 
 ## Break it on purpose
 
-Make it fail, read the exact error, fix it, and note the fix in your README. For each drill, predict first, then run, then explain.
+Predict the symptom, run the drill and explain the exact error. Restore working behavior, rerun the check and note the fix in your README.
 
 **Drill 1 · Wrong folder.** From the repo root (`recipe-box/`), run `uv run fastapi dev`. Predict the first line of output before you press Enter.
 
@@ -745,10 +773,10 @@ Make it fail, read the exact error, fix it, and note the fix in your README. For
 
 ## Open-source track
 
-This week: **choose 2–3 candidates and verify each one yourself.** The course publishes no eligible list ([qualifying rules](../README.md#qualifying-repositories)). For each candidate:
+**Verify 2–3 candidates yourself** against the [qualifying rules](../guides/assignments-and-rules.md#qualifying-repositories). There is no eligible list. For each candidate:
 
 - [ ] **Official upstream:** `isFork: false`, and the project's website links here. Use the `nameWithOwner` gh prints (renamed repos redirect).
-- [ ] **More than 10,000 stars:** record `stargazerCount` *and the date* in your shortlist. Re-check and record it again on the day you open each PR; that count goes in your evidence table.
+- [ ] **More than 10,000 stars:** record `stargazerCount` and date now. Recheck on each PR’s opening day; use that day’s count and date in your evidence table.
 - [ ] **Open-source license:** save the license file's URL.
 - [ ] **Maintainers merge outside work:** recent merges, some by authors labeled `CONTRIBUTOR` or `FIRST_TIME_CONTRIBUTOR` (`MEMBER` means the team). Two ways to check:
   - **In the browser:** open the repository's Pull requests tab, filter by `is:pr is:merged`, open the last 10, and look for authors without a `Member` (or `Owner` or `Collaborator`) badge.
@@ -760,7 +788,7 @@ This week: **choose 2–3 candidates and verify each one yourself.** The course 
       | grep -v "\[bot\]" | sort | uniq -c
     ```
 
-- [ ] **CONTRIBUTING read in full, including any AI policy.** Some ban autonomous agents, require human-written PR text, or want an issue first. Numbers are signals; CONTRIBUTING is the rule.
+- [ ] **Read CONTRIBUTING and any AI policy in full.** Some projects ban autonomous agents, require human-written PR text or want an issue first. Follow their rules regardless of the numbers. Write all maintainer-facing messages yourself.
 - [ ] **Tests run locally, for your best candidate, before Lecture 3.** Follow CONTRIBUTING. For a uv-based Python project it often looks like the generic pattern below; FastAPI's own script also sets `PYTHONPATH=./docs_src`, so its last line is `PYTHONPATH=./docs_src uv run pytest tests/some_small_folder` (verified 16 October 2026).
 
   ```bash
@@ -773,7 +801,7 @@ This week: **choose 2–3 candidates and verify each one yourself.** The course 
 <details markdown="1">
 <summary>Read one result: FastAPI on 17 October 2026</summary>
 
-The pipeline printed two lines: `16 MEMBER tiangolo` and `4 MEMBER YuriiMotov`. Of the last 100 closed PRs, 66 were merged; 46 of those were bot PRs (filtered out), and the remaining 20 all came from two team members. In this window there is **no** merged PR from an outside author, so FastAPI is a weak candidate for your first PR right now, whatever its star count. A wider window or next month may look different: re-check on the day you choose.
+The pipeline printed `16 MEMBER tiangolo` and `4 MEMBER YuriiMotov`. Of 100 closed PRs, 66 were merged. Filtering out 46 bot PRs left 20 PRs, all from two team members. With **no outside merges** in this window, FastAPI looks weak for a first PR despite its star count. A wider window or next month may differ: recheck when you choose.
 
 What each stage does: `gh api` fetches the last 100 closed PRs as JSON; `--jq` keeps the merged ones and prints the author type and login; `grep -v "\[bot\]"` drops bots; `sort | uniq -c` counts identical lines.
 
@@ -783,7 +811,7 @@ Next week you look for a real issue or documentation gap in your best candidate.
 
 ## Working with AI assistants
 
-Read [the development loop](../guides/agent-driven-development.md#the-development-loop): turn a request into acceptance criteria, a small candidate change, and evidence. Use the five-line work order from Concepts now; the longer one, with `Acceptance` and `Stop`, starts in Lecture 2, once you have tests: [one work-order template](../guides/agent-driven-development.md#one-work-order-template). Distinguish repository guidance from enforced permissions, and read [Week 1 minimum](../guides/agent-sandboxes.md#week-1-minimum) before you let an agent run commands.
+Use lab step 7’s five-line work order by hand or with an assistant. Check [permissions](../guides/student-setup.md#permissions-privacy-and-cost) first: instructions don’t enforce limits. Other prompts:
 
 1. **Explain an error.** Paste a PARD, then add: "Explain the cause in two sentences and give the smallest fix. Don't touch unrelated files."
 2. **Predict, then run.** "Explain each flag of `docker run -d --rm -p 127.0.0.1:8080:8000 python:3.14-slim`, without showing output." Predict what `docker ps` and `curl localhost:8080` will show, then run all three.
@@ -792,16 +820,20 @@ Read [the development loop](../guides/agent-driven-development.md#the-developmen
 <details markdown="1">
 <summary>Check your prediction (prompt 2)</summary>
 
-It prints a container ID and seems to vanish: `docker ps` is empty and curl says `Failed to connect to localhost port 8080`. The command has no program to run, so the image's default command runs: `python3`, an interactive shell. In detached mode it gets no input, so it exits at once, and `--rm` deletes the container. Nothing is broken. Add a command that keeps running, such as `python -m http.server 8000` after the image name, and the same curl gets a directory listing.
+Docker prints a container ID, but `docker ps` is empty and curl says `Failed to connect to localhost port 8080`. With no command specified, the image runs `python3`. That interactive shell gets no input in detached mode, exits immediately and `--rm` deletes the container. Append `python -m http.server 8000` to keep it running. The same curl now gets a directory listing.
 
 </details>
 
-Verify by running it and checking flags in the official docs. **Spot the outdated suggestion:**
+Inspect the diff, run the check yourself and verify flags in the official docs. Record the tool, help and check in your [README AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
+
+**Spot the outdated suggestion:**
 
 - `pip install fastapi uvicorn` with a `requirements.txt`, where the course uses `uv add` and commits `uv.lock`;
 - `uv init --app backend` without `--no-package`, which creates a `src/` layout;
 - `FROM python:3-slim`, which is now Python 3.15;
 - `docker-compose` with a dash, where the Compose plugin is `docker compose`.
+
+**Go deeper (optional):** [Delegate and review a change](../guides/optional-depth.md#agent-driven-development), from acceptance criteria to evidence. Lecture 2 adds `Acceptance` and `Stop` to the work order.
 
 ## Completion check
 
@@ -830,6 +862,8 @@ Expected: `Python 3.14.x`; three or more commits; two merged PRs (the sketch and
 
 **Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
 
+**Explain after:** From memory, trace lines A and B just before the commit. Which diff shows each line, and why? What would change if you staged the file again?
+
 ## Quick quiz
 
 <details markdown="1">
@@ -856,7 +890,7 @@ Expected: `Python 3.14.x`; three or more commits; two merged PRs (the sketch and
 <details markdown="1">
 <summary>Q4. A project has exactly 10,000 stars and a friendly CONTRIBUTING. Does a merged PR there count? (a) Yes, it meets the threshold (b) Only if the instructor approves (c) No, it needs more stars</summary>
 
-**(c).** The rule is *more than* 10,000 stars, so exactly 10,000 is not enough ([qualifying rules](../README.md#qualifying-repositories)).
+**(c).** The rule is *more than* 10,000 stars, so exactly 10,000 is not enough ([qualifying rules](../guides/assignments-and-rules.md#qualifying-repositories)).
 
 </details>
 
@@ -889,12 +923,19 @@ Expected: `Python 3.14.x`; three or more commits; two merged PRs (the sketch and
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>More practice with Docker, Python and assistant skills</summary>
+
 Optional, after the core lab steps work:
 
 - Explore a container: `docker run --rm -it python:3.14-slim bash`, then `whoami` and `cat /etc/os-release`. You are `root` inside, and slim images have no `curl`.
 - See the bind address in action: run `docker run -d --rm --name lo -p 127.0.0.1:8081:8000 python:3.14-slim python -m http.server 8000 --bind 127.0.0.1`, then `curl localhost:8081`. Explain the failure with the port-mapping figure, then `docker stop lo`.
 - Try the next Python without touching your project: `uv run --no-project --python 3.15 python --version`.
-- Find the agent skills your libraries ship, after you have read [Agent sandboxes: Week 1 minimum](../guides/agent-sandboxes.md#week-1-minimum). FastAPI, Streamlit and Pydantic AI ship agent "skills" inside their packages. A skill is a folder of instructions an agent can load. In a service folder, `uvx library-skills scan` lists them (in today's `backend/` only FastAPI's appears). Read each `SKILL.md` before enabling it: it is text from a dependency, not permission. Then `uvx library-skills --claude` links them for your agent ([library-skills.io](https://library-skills.io/)).
+- After checking [permissions, privacy and cost](../guides/student-setup.md#permissions-privacy-and-cost), find the agent skills your libraries ship. FastAPI, Streamlit and Pydantic AI ship agent "skills" inside their packages. A skill is a folder of instructions an agent can load. In a service folder, `uvx library-skills scan` lists them (in today's `backend/` only FastAPI's appears). Read each `SKILL.md` before enabling it: it is text from a dependency, not permission. Then `uvx library-skills --claude` links them for your agent ([library-skills.io](https://library-skills.io/)).
+
+**Go deeper (optional):** Compare what [agent sandboxes](../guides/optional-depth.md#agent-sandboxes) actually enforce.
+
+</details>
 
 ## Common pitfalls
 
@@ -911,12 +952,15 @@ Optional, after the core lab steps work:
 
 ## Instructor notes
 
-Today's meeting starts at 18:00, after HIT's 17:00–18:00 opening-event break ([calendar notes](../README.md#calendar-and-13-meeting-schedule)).
+<details markdown="1">
+<summary>Teaching sequence and timing</summary>
+
+Today's meeting starts at 18:00, after HIT's 17:00–18:00 opening-event break ([calendar notes](../guides/learning-map.md#calendar-notes)).
 
 Suggested flow, with a minute budget per segment (estimates):
 
 1. Introductions: name plus one thing you'd like to build (5 min).
-2. Mission and the three-service picture; link the README rules, don't read them out (5 min).
+2. Mission and the three-service picture; link [Assignments and rules](../guides/assignments-and-rules.md#three-service-product-requirements), don't read them out (5 min).
 3. Version check; collect failures as PARD posts and fix them during the lab (10 min).
 4. Demo step 2 with a student narrating each command before you run it (15 min).
 5. Git areas: walk one edit through the figure, then demo step 3 with the two `git status` calls (15 min).
@@ -930,6 +974,8 @@ Suggested flow, with a minute budget per segment (estimates):
 
 Emphasize `git init` before `uv init`, `--no-package`, WSL, `cd ..` before demo step 3, and that *merged* is what counts upstream. Students get stuck on Docker's WSL integration, `PATH` after installing uv, the wrong folder, and domains that are too broad: push for one record type and one AI job.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [Docker: publishing ports](https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/). Read with two questions: what does the host side of `-p` control, and what does the two-field form expose that `127.0.0.1:` does not?
@@ -941,10 +987,10 @@ Emphasize `git init` before `uv init`, `--no-package`, WSL, `cd ..` before demo 
 - [Docker: what is a container?](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
 - [GitHub CLI manual](https://cli.github.com/manual/) and [Contributing to a project](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
 - [FastAPI: first steps](https://fastapi.tiangolo.com/tutorial/first-steps/) and [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/)
-- Course sites that go further on tools and Git: [Further study](../guides/further-study.md)
+- Course sites on tools, Git and product design: [Further study](../guides/optional-depth.md#further-study)
 
 ---
 
-[← Course home](../README.md) · [Next: Lecture 2 →](02-http-fastapi-pydantic.md)
+[← Course home](../README.md) · [← Previous: Learning map](../guides/learning-map.md) · [Next: Lecture 2 →](02-http-fastapi-pydantic.md)
 
 <!-- {% endraw %} -->

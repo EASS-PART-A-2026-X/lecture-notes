@@ -2,20 +2,37 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Engineering foundations](engineering-foundations.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Courses by topic](#course-sites-by-topic)
 
-This page lists public course sites and research papers you can read *after* the weekly work is done, and explains where this course's teaching methods come from. **Everything here is optional.**
+*Optional · not graded* — **Whose AI policy applies here?**
 
-**You will be able to:** find a trustworthy next resource for a topic you want to go deeper in, tell a published course from one still in progress, and explain why each teaching routine in this course exists.
+<figure class="lesson-trace">
+  <figcaption>One testing method</figcaption>
+  <ol>
+    <li>MIT 6.102 groups inputs by behavior.</li>
+    <li>You test a case from each group.</li>
+    <li>You check the EASS rules.</li>
+  </ol>
+</figure>
 
-**Predict first:** two well-known courses both care about understanding. One forbids generative AI on its coursework; the other allows AI-written code that you can validate and explain, and checks this orally. Which one is this course's AI policy closer to, and does that mean we copied its rules?
+EASS allows coding assistants. MIT 6.102 prohibited generative AI on its Spring 2026 coursework.
+
+**Predict first:** You borrow MIT's method for choosing test cases for your EASS product. Does the ban come with it?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-Closer to the second (Stanford CS329Z), and also to MIT 6.1040: this course allows AI tools from week 1, requires you to understand and verify everything, and checks understanding through your individual explanation. But the rules are **our own**: the [course guide](../README.md#working-method-ai-use-assessment-and-reproducibility) is the authority, and the table in [AI policies differ](#ai-policies-differ-ours-is-our-own) shows how different the rules at MIT and Stanford are.
+No. You borrowed the method, not the course receiving your work. Under [Assignments and rules](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility), you may use an assistant from week 1. You must understand and verify everything you submit and explain your own work individually. EASS is closer to Stanford CS329Z and MIT 6.1040 in allowing assistants, but adopts neither policy.
 
 </details>
+
+Compare how [MIT 6.102 and Stanford CS329Z](#ai-policies-differ-ours-is-our-own) check understanding.
+
+**Explain after:** If an assistant suggested your test cases and they all passed, what must you still be able to explain on your own?
+
+After your [weekly work](learning-map.md), use these public course sites and research papers to explore a topic or see where EASS teaching methods come from.
+
+**You will be able to:** find a trustworthy next resource for a topic you want to go deeper in, tell a published course from one still in progress, and explain why each teaching routine in this course exists.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -71,7 +88,7 @@ Some activities were also **inspired by** public course sites. The activities an
 | Writing test partitions down before testing | MIT 6.102, [Testing](https://web.mit.edu/6.102/www/sp26/classes/02-testing/) | Lecture 2 tests; the [engineering studio](learning-map.md#engineering-studio-and-review-criteria) |
 | A written debugging method with a debugger | MIT 6.102, [Debugging](https://web.mit.edu/6.102/www/sp26/classes/13-debugging/); Missing Semester 2026, [Debugging and Profiling](https://missing.csail.mit.edu/2026/debugging-profiling/); Stanford CS107 [debugging guide](https://web.stanford.edu/class/archive/cs/cs107/cs107.1272/resources/debugging.html) | [Debug with a hypothesis](engineering-foundations.md#debug-with-a-hypothesis) |
 | Reading a real review before your first upstream PR | Missing Semester 2026, [Beyond the Code](https://missing.csail.mit.edu/2026/beyond-code/) | Lecture 2, open-source track |
-| AI use as "Encouraged / Required / Not OK" | Stanford CS224G, Winter 2026 ([course site](https://web.stanford.edu/class/cs224g/)) | [AI use at a glance](../README.md#working-method-ai-use-assessment-and-reproducibility) |
+| AI use as "Encouraged / Required / Not OK" | Stanford CS224G, Winter 2026 ([course site](https://web.stanford.edu/class/cs224g/)) | [AI use in Assignments and rules](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility) |
 | Short, ungraded random check-offs before the final discussion | MIT 6.5840 [check-offs](https://pdos.csail.mit.edu/6.824/general.html); Stanford CS329Z [oral checks](https://cs329z.stanford.edu/logistics.html) | Meetings 11–12 ([instructor pacing](learning-map.md#instructor-pacing-and-readiness-review)) |
 
 **Check yourself:** which design choice explains why every "Predict first" in this course has a hidden answer you open only *after* writing your own?
@@ -85,7 +102,7 @@ Retrieval practice with feedback (and PRIMM's predict step): committing to an an
 
 ## AI policies differ; ours is our own
 
-The courses this page cites set very different rules for AI tools. Their rules apply to *their* students; ours are in the [course guide](../README.md#working-method-ai-use-assessment-and-reproducibility).
+The courses this page cites set very different rules for AI tools. Their rules apply to *their* students; ours are in [Assignments and rules](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
 | Course (latest published) | AI policy (checked 17 October 2026) | How understanding is checked |
 |---|---|---|
@@ -97,7 +114,7 @@ The courses this page cites set very different rules for AI tools. Their rules a
 | Stanford CS107, Autumn 2026 | AI treated like a classmate: high-level questions allowed, AI-written code or answers prohibited ([collaboration policy](https://web.stanford.edu/class/archive/cs/cs107/cs107.1272/collaboration.html)) | Similarity detection, truthful citation |
 | Stanford CS190 Software Design Studio, Winter 2024 | ChatGPT and other AI assistants not permitted ([course site](https://web.stanford.edu/~ouster/cs190-winter24/)) | Code reviews and revision of your own code |
 
-EASS borrows these courses' **specification, testing, review and verification methods**, not their AI rules. The [course guide](../README.md#working-method-ai-use-assessment-and-reproducibility) is the authority for ours.
+EASS borrows these courses' **specification, testing, review and verification methods**, not their AI rules. [Assignments and rules](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility) is the authority for ours.
 
 **Check yourself:** a friend taking MIT 6.102 says, "EASS lets me use an assistant, so I can use one on my 6.102 problem set too." What is wrong with that reasoning?
 

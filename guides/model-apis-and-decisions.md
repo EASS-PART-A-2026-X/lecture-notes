@@ -2,34 +2,63 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Models and AI literacy](models-and-ai-literacy.md) · [Lecture 6](../lectures/06-pydantic-ai-agents.md) · [Local inference](local-inference.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Offline lab](#offline-lab-confidence-is-a-routing-input-not-permission)
 
-**Optional reference for Lectures 2 and 6–9.** Read the vocabulary and routing diagram in 15 minutes; allow another 30–45 minutes for the offline lab. Hosted requests, Jev and GPU serving are optional comparisons, never assessment requirements. Keep the course's three-service architecture and existing deadlines.
+*Optional · not graded* — **Can a confidence score authorize publication?**
 
-**Learning checkpoint:** distinguish OpenAI from OpenAPI; explain where a provider adapter belongs; choose code, a narrow decision model or generation for a task; measure a mixed route against a simpler baseline.
+<figure class="lesson-trace">
+  <figcaption>One private recipe</figcaption>
+  <ol>
+    <li>A classifier labels the text.</li>
+    <li>The app chooses a route.</li>
+    <li>The backend checks who may publish.</li>
+  </ol>
+</figure>
 
-## Read this guide by class
+A recipe scores `0.89`, below the lab's `0.90` extraction threshold, so it goes to review. The caller lacks publishing rights.
 
-Learn the concept in its lecture first, then open the relevant section here. Keep the core reference service working before trying a different provider or a router.
-
-| Place in the course | Use this part of the guide | Purpose |
-|---|---|---|
-| [Lecture 2: HTTP and schemas](../lectures/02-http-fastapi-pydantic.md#openapi-describes-this-api-openai-is-a-different-name) | [Vocabulary](#the-names-describe-different-layers) | Separate OpenAPI from OpenAI |
-| [Lecture 6: agent and adapter](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) | [API examples](#the-same-task-across-apis), [System 1/System 2](#system-1-and-system-2-a-useful-analogy-with-limits) | Trace a configured provider and choose the needed capability |
-| [Lecture 7: service contracts](../lectures/07-third-service-contracts.md#two-contracts-two-kinds-of-compatibility) | [Mixed-system boundaries](#a-mixed-system-has-explicit-boundaries) | Keep model changes inside your application contract |
-| [Local inference / Lecture 8](local-inference.md#place-local-serving-behind-the-adapter-boundary) | [vLLM client](#vllm-compatible-transport-independently-tested-behavior), [Jev/ONNX case study](#jev-and-the-openclaw-case-study) | Distinguish runtime, model and network route; optional experiments |
-| [Lecture 9: evaluate the whole system](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) | [Offline policy lab](#offline-lab-confidence-is-a-routing-input-not-permission), [measure the mix](#measure-the-mix-before-keeping-it) | Separate tested routing code from measured model quality |
-
-The two teaching diagrams in [Lecture 6](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) and [Lecture 9](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) connect the API examples below to the product and the evaluation evidence.
-
-**Predict first:** a model says a recipe is safe with confidence `0.99`. Does that permit your application to publish it, certify an allergen claim or bypass the owner's access check?
+**Predict first:** Raise only the score to `0.99`. Which route does the app take? Can the caller publish now?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-No. A score estimates a model decision under particular conditions. It grants no authority, and may be wrong or poorly calibrated on your inputs. Application code enforces access and invariants. For consequential food-safety claims, the course example defers to a person rather than treating a classifier or an LLM as certification.
+The route switches to `extract` because the score crossed the threshold. The caller still cannot publish: application code enforces the owner's access rules and checks the result before any write. A score can be wrong or poorly calibrated on your inputs. It cannot certify an allergen claim; the course example leaves food-safety judgments to a person.
 
 </details>
+
+**For Lectures 2 and 6–9.** Allow 15 minutes for the vocabulary and routing diagram, another 30–45 minutes for the offline lab. Hosted requests, Jev and GPU serving are optional. The three-service architecture and deadlines stay the same.
+
+<details markdown="1" class="lecture-toc">
+<summary>On this page</summary>
+
+- [Read this guide by class](#read-this-guide-by-class)
+- [The names describe different layers](#the-names-describe-different-layers)
+- [System 1 and System 2: a useful analogy, with limits](#system-1-and-system-2-a-useful-analogy-with-limits)
+- [A mixed system has explicit boundaries](#a-mixed-system-has-explicit-boundaries)
+- [The same task across APIs](#the-same-task-across-apis)
+- [Jev and the OpenClaw case study](#jev-and-the-openclaw-case-study)
+- [Offline lab: confidence is a routing input, not permission](#offline-lab-confidence-is-a-routing-input-not-permission)
+- [Measure the mix before keeping it](#measure-the-mix-before-keeping-it)
+- [Discuss and verify](#discuss-and-verify)
+
+</details>
+
+## Read this guide by class
+
+Start in the lecture. These discussions replace a tour of provider names, not the core labs or completion checks. For background, see [Models and AI literacy](models-and-ai-literacy.md).
+
+**Learning checkpoint:** distinguish OpenAI from OpenAPI; explain where a provider adapter belongs; choose code, a narrow decision model or generation for a task; measure a mixed route against a simpler baseline.
+
+| When | Question and guide section | Evidence |
+|---|---|---|
+| [Lecture 2](../lectures/02-http-fastapi-pydantic.md#openapi-describes-this-api-openai-is-a-different-name) | What does OpenAPI describe? [Vocabulary](#the-names-describe-different-layers) | Locate one operation's request/response declaration and its running validation code; about 2 min |
+| [Lecture 6](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) | Where do OpenAI, Claude and a local model fit? [API examples](#the-same-task-across-apis) | Trace one configured adapter through the API-boundary diagram |
+| [Lecture 6 design exercise](../lectures/06-pydantic-ai-agents.md#code-a-quick-decision-or-deeper-reasoning) | Should code, a classifier or a general model handle this? [System 1/System 2](#system-1-and-system-2-a-useful-analogy-with-limits) | Explain four choices with one failure each; about 3 min |
+| [Lecture 7](../lectures/07-third-service-contracts.md#two-contracts-two-kinds-of-compatibility) | Which contract changed? [Mixed-system boundaries](#a-mixed-system-has-explicit-boundaries) | Separate a consumer-breaking schema change from a model behavior change; about 3 min |
+| [Lectures 6 and 8](local-inference.md#place-local-serving-behind-the-adapter-boundary) | Which process does this model URL reach? [vLLM client](#vllm-compatible-transport-independently-tested-behavior), [Jev/ONNX case study](#jev-and-the-openclaw-case-study) | Trace the endpoint from the calling process/container; no GPU experiment required. Distinguish the model from its runtime |
+| [Lecture 9](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) | Does the mixed system beat a simpler baseline? [Offline policy lab](#offline-lab-confidence-is-a-routing-input-not-permission), [measure the mix](#measure-the-mix-before-keeping-it) | Audit the diagram's hypothetical quality/cost tradeoff, then define the evidence your comparison needs. Separate routing tests from measured quality; about 5 min |
+
+Keep the [Lecture 6](../lectures/06-pydantic-ai-agents.md) reference service working. After these checkpoints, choose at most one optional experiment: inspect an API example, run the seven-test offline policy lab, or plan a real-model comparison if access permits. Don't install every provider or runtime; [Local inference](local-inference.md) gives setup options.
 
 ## The names describe different layers
 
@@ -402,6 +431,8 @@ if __name__ == "__main__":
 </figure>
 
 **Expected:** seven passing tests. They establish policy behavior, not classifier quality. To integrate: keep routing inside `ai-service`, preserve `/extract`'s contract, map failures deliberately, and test that CRUD still works during an AI outage. Do not silently change the required project into a multi-model deployment.
+
+**Explain after:** Without looking at the code, why does the sensitive case go to review even at `0.999`? What independent check must the backend make before saving a valid draft?
 
 ## Measure the mix before keeping it
 

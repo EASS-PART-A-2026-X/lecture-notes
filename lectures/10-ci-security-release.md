@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 9](09-failures-evals-costs.md) · [Next: Meetings 11–13 →](11-13-clinics-and-demos.md)
 
+**Does yesterday's green run cover today's tag?**
+
+<figure class="lesson-trace">
+  <figcaption>One release candidate</figcaption>
+  <ol>
+    <li>You push commit A to main.</li>
+    <li>Continuous integration (CI) checks A and passes.</li>
+    <li>You tag A for rehearsal.</li>
+  </ol>
+</figure>
+
+The release tag points to the commit that passed.
+
+**Predict first:** Commit a fix B just before tagging. Can you tag B based on A's green run?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. Each commit has its own identifier (SHA). The run checked A, not B. Push B, wait for green CI on B, then tag B and rehearse it from a clean clone. Pushing a tag starts no run in this workflow.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 21 December 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** a release candidate: green CI, a passing clean-checkout test, hardened containers, a runbook README and a `v1.0.0-rc.1` tag
-> - **Goals:** read a CI workflow and say which commit it checked; play the grader on a fresh clone; tag a release candidate only on a commit with green CI ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 9 works (tests green in all three services, `docker compose up --build --wait` healthy) and `gh auth status` succeeds; repair: [Git you need to operate](../guides/engineering-foundations.md#git-you-need-to-operate)
-> - **Product milestone:** EX3 (due Mon 11 Jan 2027, 23:59). The EX3 minimum from the README is basic CI and a short runbook, and the grader's path starts from a fresh clone with no real keys. Everything else on this page is recommended hardening.
-> - **Time:** prerequisite check about 10 min before class; lab about 2–3 h after class; the runbook and security review may finish in Meeting 11 (estimate)
-> - **Done when:** `scripts/clean-checkout.sh` prints `Clean checkout OK` and `gh run list --commit …` shows `success` for the commit you tagged
+> - **You leave with:** a tested release candidate, hardened containers and a README runbook
+> - **Goals:** match CI to a commit; rehearse a clean clone ([details](#learning-checkpoint))
+> - **Prerequisites:** Lecture 9: three suites pass, `docker compose up --build --wait` healthy; `gh auth status` succeeds. Repair: [Git](../guides/engineering-foundations.md#git-you-need-to-operate)
+> - **Product milestone:** [EX3](../guides/assignments-and-rules.md#ex3) (due Mon 11 Jan 2027, 23:59) requires basic CI and a short runbook. Hardening is recommended.
+> - **Time:** about 10 min checks before class; about 2–3 h lab afterwards; runbook and security review may finish in Meeting 11 (estimates)
+> - **Done when:** `scripts/clean-checkout.sh` prints `Clean checkout OK`; `gh run list --commit …` shows `success` for the `v1.0.0-rc.1` commit
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +58,9 @@
 
 ## Mission
 
-Until today, "it works" meant "on my laptop". Now a robot checks every push, a script plays the grader on a fresh clone, and your containers lose every privilege they don't need. You finish by tagging a release candidate that a stranger can start, test and break using only your README.
+Run checks on pushes to `main`, remove unnecessary container privileges and test a fresh clone without real keys. Tag the exact commit a grader can start, test and break using only your README.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -71,13 +95,13 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+**You will be able to:**
 
-- Explain what the CI jobs check on which revision, and reproduce the documented clean-checkout path.
-- Identify the limits of network isolation, input validation, dependency pins, and a shared service token.
-- Show the runbook, release candidate, retained data, and a recovery plan appropriate to your product.
+- Match CI jobs to a revision and repeat the clean-checkout test.
+- Identify the limits of network isolation, validation, dependency pins and a shared token.
+- Show the runbook, release candidate, retained data and recovery plan.
 
-**Predict first:** If an image tag moves or a database schema changes, is reverting a Git commit enough to reproduce or recover the previous system?
+**Predict:** If an image tag moves or a database schema changes, is reverting a Git commit enough to reproduce or recover the previous system?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -107,7 +131,7 @@ No. Reverting brings back the **source**, nothing else. A moved image tag such a
 
 ### CI: the same checks on every push
 
-Continuous integration runs your checks on a fresh machine for every push and pull request, so "works on my laptop" becomes "works from Git". You will copy a workflow in the live demo; first, learn to read it. Nine keys carry almost all the meaning ([GitHub's overview](https://docs.github.com/en/actions/get-started/understand-github-actions) explains the same terms):
+Continuous integration (CI) runs checks on a fresh machine. If your app needs a file you never committed, it can pass locally and fail there. Recipe Box checks pushes to `main` and pull requests, not tags. Read these nine workflow keys before copying the file ([GitHub's overview](https://docs.github.com/en/actions/get-started/understand-github-actions)):
 
 | Key | What it means | What it controls in Recipe Box's `ci.yml` |
 |---|---|---|
@@ -171,6 +195,8 @@ It prints `3d3c42e5aac5ba805825da76410c181273ba90b1`, the SHA in the workflow be
 
 An image tag such as `python:3.14-slim` can move too. Strict image identity requires a digest and a recorded platform; update that digest deliberately for security fixes. Lockfiles improve dependency reproducibility but do not freeze external APIs, remote models, or mutable image tags. The course examples track a Python minor line rather than claiming bit-for-bit builds forever.
 
+**Optional:** [Engineering contracts](../guides/optional-depth.md#engineering-contracts) asks who reads a configuration file and how to verify that a procedure ran.
+
 ### Least privilege, layer by layer
 
 Give each part only what it needs, so a bug or a stolen token can do little:
@@ -188,6 +214,8 @@ Give each part only what it needs, so a bug or a stolen token can do little:
 | Container process | root, with Docker's 14 default capabilities | uid 10001; `cap_drop: [ALL]`; `no-new-privileges` | everything uid 10001 may do: read and write `/app/data`, open network connections |
 | Network | every Compose service can call every other one | no `ports:` on ai-service; published ports bound to `127.0.0.1` | any container on the Compose network can call `ai-service:8001` |
 | Model | anything the prompt steers it to say | no tools that write, delete or run code; `UsageLimits` and a timeout; backend validation | wrong, odd or injected output, and spending up to the limits |
+
+Container limits and agent budgets do not replace authorization. The optional [Agent sandboxes](../guides/optional-depth.md#agent-sandboxes) guide separates disposable runs, trusted verification and release credentials.
 
 ### Secrets and the leaked-key procedure
 
@@ -332,7 +360,7 @@ Recipe Box's CI does not run on tags, on purpose. The tag points at a commit CI 
 
 </details>
 
-The course's [factory lab](../guides/software-factory-lab.md) draws the same rule in general form: evidence belongs to the revision that was checked.
+Evidence belongs to the revision that was checked. In the optional [software factory lab](../guides/optional-depth.md#software-factory-lab), match checks to revisions, inspect a review finding after green tests and distinguish publishing a PR from releasing a product.
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Evidence and revision diagram, scroll horizontally">
@@ -354,7 +382,7 @@ The course's [factory lab](../guides/software-factory-lab.md) draws the same rul
 
 ## Live demo
 
-**1. The workflow.** *State the contract.*
+**1. The workflow.** *State the contract.* Expect `compose` to wait for three green test jobs. The audit is advisory.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">.github/workflows/ci.yml</span></figcaption>
@@ -450,7 +478,9 @@ jobs:
 
 The `audit` loop records a failure and keeps going, so one run reports all three services.
 
-**2. Lint the workflow** before pushing it. *Observe the real result.* From the repository root:
+**2. Lint the workflow** before pushing it. *Observe the real result.*
+
+**Predict:** Both commands succeed. What does each print? Run them from the repository root:
 
 ```bash
 actionlint .github/workflows/ci.yml
@@ -459,8 +489,6 @@ uvx zizmor --offline .github/workflows/ci.yml
 
 Install actionlint once: `brew install actionlint` on macOS, or a release binary from [actionlint's releases](https://github.com/rhysd/actionlint/releases) on Linux and WSL; zizmor needs nothing beyond `uvx`.
 
-**Predict:** both commands succeed. What does each one print?
-
 <details markdown="1">
 <summary>Check your prediction</summary>
 
@@ -468,7 +496,7 @@ actionlint checks syntax and expressions and prints **nothing** when all is well
 
 </details>
 
-**3. Harden the containers.** *Make the smallest change.* Add two lines to each service in `compose.yaml`:
+**3. Harden the containers.** *Make the smallest change.* Expect the stack to stay healthy with fewer privileges. Add two lines to each service in `compose.yaml`:
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">compose.yaml</span></figcaption>
@@ -624,7 +652,9 @@ FAILED (exit 22). Last log lines from each service:
 
 **5. Audit.** In `backend/`, `uv audit --locked --preview-features audit-command` prints `Found no known vulnerabilities and no adverse project statuses in 69 packages`.
 
-**6. Tag the release candidate** (lab step 7). *Restore, verify, commit.*
+**6. Tag the release candidate** (lab step 7). *Restore, verify, commit.* Match the tag's commit to the successful CI run.
+
+**Optional:** trace what the smoke checks cover in the [system walkthrough](../guides/optional-depth.md#system-walkthrough): service ownership, validation, commit and failure evidence.
 
 ## Hands-on lab
 
@@ -681,11 +711,13 @@ Apply each step to **your own** product. Plan your time:
 
    `--verify-tag` refuses to create the release if the tag is not on GitHub yet. (`gh run list` flags verified with `gh` 2.83.1's `--help`, checked 17 October 2026.)
 
-> **EX3 progress:** after this lab you have basic CI and the start of the runbook. EX3 (due Mon 11 Jan 2027, 23:59) also needs the AI evaluation results from Lecture 9 and a demo; see the [assignment table](../README.md#assignments-and-deadlines).
+> **EX3 progress:** you now have basic CI and the start of a runbook. [EX3 requirements](../guides/assignments-and-rules.md#ex3) also include Lecture 9's AI evaluation results, a live demo and an English-narrated recording. [Deadline](../README.md#assignments-and-deadlines): Mon 11 Jan 2027, 23:59 Israel time.
+
+**Optional:** [Count the user outcome](../guides/optional-depth.md#systems-reasoning) uses reliability and critical failures to make a release decision.
 
 ## Break it on purpose
 
-Each drill: predict, run, then explain. Undo every change afterwards.
+Predict, run and explain each drill. Undo your changes afterwards and rerun the original check.
 
 **Drill 1: a stale lockfile.** In `backend/pyproject.toml`, add `"rich>=14.0",` to `dependencies` by hand, not with `uv add`. **Predict:** which CI step fails, and does any test run?
 
@@ -787,20 +819,18 @@ With `plain()`, no request: the title is shown as typed, brackets and all. Witho
 
 ## Open-source track
 
-Evidence week. Fill the [evidence table](../README.md#evidence-table) in your product README with every field the course README lists, one row per PR.
+**Check your evidence.** Fill all seven fields in your product README's [evidence table](../guides/assignments-and-rules.md#evidence-table), one row per PR.
 
-1. Merge evidence for each merged PR: `gh pr view URL --json state,mergedAt,mergeCommit,baseRefName`. `baseRefName` must be the project's main development branch (FastAPI's is `master`).
+1. Check each merge: `gh pr view URL --json state,mergedAt,mergeCommit,baseRefName`. Look for the project's main development branch (FastAPI's is `master`). For an integration branch, prove the change later landed on the main development branch.
 2. Star evidence, dated: the snapshot you saved the day you opened each PR (Lectures 3, 6 and 8). If one is missing, record today's `gh repo view OWNER/REPO --json stargazerCount,licenseInfo` output with today's date. A later snapshot does not prove the opening-day count: record it, mark it "taken later", and ask the instructor before relying on it, especially if the count is near 10,000. Opening a new PR this week? Re-check the star count on the day you open it.
-3. Answer open reviews with Lecture 9's routine.
-4. A PR silent for two weeks? Start another viable contribution now; the requirement stays three merged PRs ([what counts as merged](../README.md#what-counts-as-merged)).
+3. Answer open reviews yourself using Lecture 9's routine.
+4. Silent for two weeks? Start another viable contribution. Each student needs at least three [qualifying merges](../guides/assignments-and-rules.md#what-counts-as-merged).
 
 > **Optional:** 10 minutes. Open `.github/workflows/` in a project you contributed to. Find its triggers (`on:`), its `permissions:`, how it pins actions (tag or SHA), and which job ran on your PR. Write two lines comparing it with your `ci.yml`. **Done when:** you can name one practice they use that you don't, or the reverse.
 
 ## Working with AI assistants
 
-Try the [software factory lab](../guides/software-factory-lab.md): identify which revision each check covers, inspect a review finding after green tests, and explain why publishing a PR and releasing a product are separate outcomes.
-
-A work order for today, in the course's [work-order format](../guides/agent-driven-development.md#one-work-order-template):
+Implement this yourself or delegate just this [work order](../guides/optional-depth.md#agent-driven-development):
 
 ```text
 Outcome:      CI runs ruff and pytest for ai-service with AI_MODEL=test on every PR
@@ -813,13 +843,13 @@ Stop:         if the change seems to need a secret or a write permission, stop a
 ```
 
 - **You run tag and release commands; the agent may only propose them.** Do not give a coding agent a token that can push tags or run `gh release create`, and never let it read `.env`.
-- **Review any diff to `.github/workflows/` or `tests/` line by line.** An agent can turn CI green by deleting an assertion, adding `continue-on-error`, or narrowing the matrix. A weakened check is a failure, not a fix ([review and release](../guides/agent-sandboxes.md#review-and-release)).
+- **Review any diff to `.github/workflows/` or `tests/` line by line.** An agent can turn CI green by deleting an assertion, adding `continue-on-error`, or narrowing the matrix. A weakened check is a failure, not a fix.
 - **Name your verification commands** in your repository instructions (`AGENTS.md` or `CLAUDE.md`): `scripts/clean-checkout.sh`, `actionlint` and `uvx zizmor --offline`, so the agent runs the checks the grader's path depends on.
 - **Workflow review against a checklist.** "Review my ci.yml: SHA-pinned actions with version comments, `contents: read`, `persist-credentials: false`, `uv sync --locked`, `AI_MODEL=test`, no secrets, logs on failure, `down -v` always." *Verify:* actionlint, zizmor, then a real run.
 - **Threat model.** Paste your architecture diagram (never `.env`) and ask for the five likeliest risks, each with a control. *Verify:* each control exists in your code (add it to your security-review table with file:line), or goes on your list.
 - **Spot the outdated suggestion:** `actions/checkout@v4` or another floating tag (setup-uv v10 has no `v10` tag at all); `pip install -r requirements.txt` in CI; `uv sync --frozen`, which skips the lock check; `permissions: write-all`.
 
-**AI-use note line:** in your README's AI-use note, record which tool drafted `ci.yml` or the script, and which commands you ran to check it.
+**AI-use note:** run the checks yourself. In your product README's [AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility), name the tool, what it drafted (`ci.yml` or the script) and your verification commands.
 
 ## Completion check
 
@@ -833,9 +863,9 @@ git tag --list "v1.0.0*"
 
 Expect `Clean checkout OK: <sha>`, `"status": "completed"` with `"conclusion": "success"` for the tagged commit, and `v1.0.0-rc.1`.
 
-**EX3 minimum release and CI subset (from the README):**
+**[EX3](../guides/assignments-and-rules.md#ex3) minimum: release and CI subset**
 
-EX3 also requires a [screen-recorded product demo narrated in English](../README.md#ex3-recorded-demo-in-english-required) and the live demonstration. This table lists the release/CI subset, not the complete assignment. The [FactoryOps extension](../README.md#optional-factoryops-and-the-metamachine) is optional.
+EX3 also requires a [screen-recorded product demo narrated in English](../guides/assignments-and-rules.md#ex3-recorded-demo-in-english-required) and the live demonstration. This table lists the release/CI subset, not the complete assignment. The [FactoryOps extension](../guides/optional-depth.md#factoryops-metamachine) is optional.
 
 | Must work | Evidence you keep | If it fails, repair here |
 |---|---|---|
@@ -853,6 +883,8 @@ EX3 also requires a [screen-recorded product demo narrated in English](../README
 - [ ] Containers non-root, with `cap_drop: [ALL]` and `no-new-privileges`; ai-service not published.
 - [ ] The full eight-section runbook and a filled evidence table.
 - [ ] `v1.0.0-rc.1` published as a GitHub pre-release.
+
+**Explain after:** Without notes, explain which SHA must pass CI and be rehearsed after a fix. How do you match the tag to the run? What can a green run alone tell you about the browser demo?
 
 ## Quick quiz
 
@@ -925,12 +957,18 @@ Weak: "It clones the repo, copies `.env.example`, runs `docker compose up` and c
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>Service tokens, image pins, dependency updates and release notes</summary>
+
 Each is optional; do them after EX3's minimum works.
 
 - **Wire the shared secret** through Compose: `AI_SHARED_SECRET: ${AI_SHARED_SECRET:-}` under `environment:` of both backend and ai-service, and a value in `.env` from `python -c "import secrets; print(secrets.token_hex(32))"`. **Simpler is enough:** if only your backend can reach the ai-service, leave it out.
 - **Pin the base image by digest:** `docker buildx imagetools inspect python:3.14-slim` prints it; write `FROM python:3.14-slim@sha256:<digest>`. Sensible once your Dockerfile is stable; you then own updating the digest for security fixes.
 - **Dependabot** with `package-ecosystem: github-actions`, so SHA pins get update PRs.
 - **CHANGELOG.md** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. **Simpler is enough:** `gh release create --generate-notes` already lists merged PRs.
+- [Industry studio](../guides/optional-depth.md#industry-studio): rehearse schema evolution, recovery and the complete change cycle. This adds no assignment requirements.
+
+</details>
 
 ## Common pitfalls
 
@@ -943,6 +981,9 @@ Each is optional; do them after EX3's minimum works.
 - **The `audit` job failed, but the workflow run succeeded** → a new advisory, not your code → read it; upgrade, or `--ignore` it with a README row.
 
 ## Instructor notes
+
+<details markdown="1">
+<summary>Teaching plan, timing and exit ticket</summary>
 
 Suggested flow, with minute budgets:
 
@@ -958,6 +999,8 @@ Suggested flow, with minute budgets:
 
 Emphasize: distinguish exact pins from moving version lines, apply least privilege at every layer, rotate leaked keys first, and treat the hardening list as recommended, not as extra EX3 requirements. Students get stuck on stale `uv.lock` files, wrong smoke-test ports, uncommitted or unpushed commits, and `gh auth`.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [Understanding GitHub Actions](https://docs.github.com/en/actions/get-started/understand-github-actions). Guiding questions: (1) What is the difference between a job and a step? (2) Which events can start a workflow, and which one does Recipe Box leave out on purpose?
@@ -969,12 +1012,7 @@ Emphasize: distinguish exact pins from moving version lines, apply least privile
 - [zizmor documentation](https://docs.zizmor.sh/)
 - [Compose file reference: services](https://docs.docker.com/reference/compose-file/services/)
 - [GitHub CLI: gh release create](https://cli.github.com/manual/gh_release_create) and [gh run list](https://cli.github.com/manual/gh_run_list)
-- [Agent sandboxes: review and release](../guides/agent-sandboxes.md#review-and-release): disposable candidate execution, trusted verification, and release credentials. Container resource limits and agent budgets do not replace authorization.
-- [Manifests, skills and evals: engineering contracts](../guides/engineering-contracts.md): configuration consumers, reusable procedures, evidence, and current agent-engineering guidance.
-- [Visual system walkthrough: one request, end to end](../guides/system-walkthrough.md): service ownership, validation, the commit boundary, and failure evidence.
-- [Count the user outcome](../guides/systems-reasoning.md#count-the-user-outcome): a release-decision exercise using reliability and critical-failure evidence.
-- [Visual inference engineering](../guides/inference-engineering.md): model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
-- [Rehearse schema evolution, recovery and the complete change cycle](../guides/industry-studio.md#evolve-data-without-losing-it) in the industry studio. This optional activity deepens the current checkpoint without changing the assignment.
+- [Visual inference engineering](../guides/optional-depth.md#inference-engineering): model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
 
 ---
 

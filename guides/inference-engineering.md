@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Local inference](local-inference.md) · [Lecture 9](../lectures/09-failures-evals-costs.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Paper lab](#choose-a-method-and-defend-it)
 
-**Optional depth, alongside Lectures 6–10.** This guide connects Philip Kiely's [*Inference Engineering*](https://www.baseten.co/inference-engineering/book/) to Recipe Box, our course application. It adds no assessment requirements. All numerical examples are invented teaching examples; no GPU, model download or paid account is needed.
+*Optional · not graded* — **Does paying less per attempt mean paying less per success?**
 
-**Before you start:** know what an HTTP request and a model token are. Read [What inference actually does](local-inference.md#what-inference-actually-does) if prefill and decode are new. Allow 45–60 minutes for a first pass through the core path (estimate); the prediction exercises and book reading take extra time. Use the advanced sections as a reference.
+<figure class="lesson-trace">
+  <figcaption>One batch of recipes</figcaption>
+  <ol>
+    <li>Add the cost of all attempts.</li>
+    <li>Count correct extractions.</li>
+    <li>Divide total cost by successes.</li>
+  </ol>
+</figure>
+
+Model A costs 10 invented units for 100 attempts and gets 80 correct.
+
+**Predict first:** Switch only the model. B costs 12 units for the same 100 attempts and gets 96 correct. Which costs less per correct recipe?
+
+<details markdown="1" class="inference-answer">
+<summary>Check your prediction</summary>
+
+They tie: `10/80 = 12/96 = 0.125` units per correct result. B succeeds more often. Check latency and failure handling too. Count all attempted work in the numerator, including failed attempts and retries; do not divide only the cost of successful calls by successes.
+
+</details>
+
+**Alongside Lectures 6–10.** Apply Philip Kiely's [*Inference Engineering*](https://www.baseten.co/inference-engineering/book/) to Recipe Box. All numbers are teaching examples, not measurements. No GPU, model download or paid account is needed.
+
+**Before you start:** know what an HTTP request and a model token are. See [Local inference](local-inference.md) → [What inference actually does](local-inference.md#what-inference-actually-does) if prefill and decode are new. Allow 45–60 minutes for a first pass through the core path (estimate); the prediction exercises and book reading take extra time. Use the advanced sections as a reference.
 
 **You will be able to:** identify the resource a method saves, explain its tradeoff, and propose a measurement that could show it failed. Recognizing a technique is enough here; implementing GPU kernels is not a course requirement.
 
@@ -40,7 +62,7 @@ Choose one sitting at a time. The time estimates cover this companion's core sec
 | Sitting | Companion sections | Book reading | Explain before continuing |
 |---|---|---|---|
 | After Lecture 6; 15–20 min | [Outcome](#choose-the-outcome-before-the-model), [request](#follow-one-request), [resource questions](#hardware-and-the-software-stack) | Chapters 1–2; Chapters 3–4 for depth | Why a fast first token can still leave the user waiting |
-| After Lecture 9; 15–20 min | [Quantization](#quantization), [caching](#attention-and-caching), [batching](#batching-and-queues) | Selected parts of Chapters 5 and 7 | Which resource is saved, and which quality or latency measure could get worse |
+| After [Lecture 9](../lectures/09-failures-evals-costs.md); 15–20 min | [Quantization](#quantization), [caching](#attention-and-caching), [batching](#batching-and-queues) | Selected parts of Chapters 5 and 7 | Which resource is saved, and which quality or latency measure could get worse |
 | With Lectures 8–10; 15–20 min | [Production](#production-and-measurement), [method clinic](#choose-a-method-and-defend-it) | Chapter 7 | One reproducible comparison and a reason to reject your proposed optimization |
 
 Speculation, parallelism, disaggregation and other modalities are optional advanced reading. The required course still uses the same Docker Compose product and [Lecture 9 evaluation lab](../lectures/09-failures-evals-costs.md#task-evaluations).
@@ -62,15 +84,6 @@ Define representative cases before choosing a model. Include short and long reci
 | Smaller model selection | Architecture and/or parameter count | Quality floor before latency and cost |
 
 Distillation is a training method; it is not the same as quantization or asking a smaller model to draft tokens. Retrieval and ordinary conversation do not update model weights. Mixture-of-experts (MoE) models route tokens through selected expert networks: fewer active parameters do not mean all the other weights disappear from storage.
-
-**Predict:** model A costs 10 invented units for 100 attempts and gets 80 correct. Model B costs 12 units and gets 96 correct. Which has lower cost per correct result?
-
-<details markdown="1" class="inference-answer">
-<summary>Check your prediction</summary>
-
-They tie: `10/80 = 12/96 = 0.125` units per correct result. B succeeds more often. Check latency and failure handling too. Count all attempted work in the numerator, including failed attempts and retries; do not divide only the cost of successful calls by successes.
-
-</details>
 
 ## Follow one request
 
@@ -446,6 +459,8 @@ Benchmarking describes **how the system performed**. Profiling locates **where t
 | High speed but bad extraction | Data, prompt, model and task evaluations | An engine speedup cannot repair task quality |
 
 Choose two rows. For each: draw the request path, circle the suspected bottleneck, propose one change, define a success measure and a failure condition. Then explain which course service owns the change. Keep the backend's authority to validate and persist unchanged.
+
+**Explain after:** Without the worked answer, compare 10 units for 80 successes with 12 for 96. Which model would you choose if at least 90 of 100 must pass? What latency result could change your choice?
 
 **Check yourself:** explain the difference between (1) quantization and distillation, (2) prefix and response caching, (3) FlashAttention and PagedAttention, (4) batching and replication, and (5) speculation and disaggregation.
 

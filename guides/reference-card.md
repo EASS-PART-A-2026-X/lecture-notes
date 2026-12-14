@@ -2,9 +2,34 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Glossary](engineering-foundations.md#glossary) · [Submission evidence](submission-evidence.md)
+[Course home](../README.md) · [Learning map](learning-map.md)
 
-**Look it up here; learn it where it is taught.** Each row restates one line from a lecture or guide and links to it, so open the link whenever a row is not enough. This card adds no rule, command or date of its own: the [course guide](../README.md) remains the authority for requirements and [deadlines](../README.md#assignments-and-deadlines).
+**Which address belongs to the caller?**
+
+<figure class="lesson-trace">
+  <figcaption>One request in Compose</figcaption>
+  <ol>
+    <li>Your laptop calls the backend through a published port.</li>
+    <li>The backend calls the AI service by name.</li>
+  </ol>
+</figure>
+
+Under Compose, `localhost:8000` reaches the backend from your laptop.
+
+**Predict first:** Change only the port to `8001`. Do you reach the AI service?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. Compose does not publish that port to your laptop. The backend can still reach `http://ai-service:8001` on the internal network. Compare the last two [caller rows](#product-map-and-ports) with [Lecture 8's network map](../lectures/08-docker-compose.md#networking-where-is-localhost).
+
+</details>
+
+**Explain after:** Without looking at the table, explain why the backend calls `ai-service:8001` rather than `localhost:8001`.
+
+**Find…** [hand-in evidence](submission-evidence.md) · [a prerequisite check](engineering-foundations.md#readiness-check) · [a term](engineering-foundations.md#glossary) · [help choosing a model](models-and-ai-literacy.md)
+
+Each row links to the lesson that teaches it. This card adds no rule, command or date of its own: [Assignments and rules](assignments-and-rules.md) sets the requirements; [Home](../README.md#assignments-and-deadlines) gives the deadlines.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -21,7 +46,7 @@
 
 ## Product map and ports
 
-Your product has three application services. Requests go from the browser to the frontend, to the backend, to the AI service; only the backend touches the database ([product requirements](../README.md#three-service-product-requirements)).
+Your product has three application services. Requests go from the browser to the frontend, to the backend, to the AI service; only the backend touches the database ([product requirements](assignments-and-rules.md#three-service-product-requirements)).
 
 | Service | Built with | Port | Calls | Taught in |
 |---|---|---|---|---|
@@ -179,7 +204,7 @@ Before you ask, write one sentence saying what you think is wrong, and why: a [d
 > - More than 10,000 GitHub stars on the day you open the PR; exactly 10,000 is not enough.
 > - Not a fork, a classroom repository, a personal copy, or a repository created to satisfy this assignment.
 >
-> Quoted word for word from the course README, which remains the authority: read its [qualifying repositories](../README.md#qualifying-repositories), [what counts as merged](../README.md#what-counts-as-merged) and the [deadline](../README.md#assignments-and-deadlines). Record each PR in your [evidence table](../README.md#evidence-table).
+> Quoted word for word from [Assignments and rules](assignments-and-rules.md#open-source-contribution-rule-and-evidence). Check [qualifying repositories](assignments-and-rules.md#qualifying-repositories) and [what counts as merged](assignments-and-rules.md#what-counts-as-merged). Record each PR in your [evidence table](assignments-and-rules.md#evidence-table) by the [deadline on Home](../README.md#assignments-and-deadlines).
 
 ## Terms
 

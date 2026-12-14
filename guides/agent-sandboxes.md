@@ -2,9 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Agent-driven engineering](agent-driven-development.md) · [Local inference](local-inference.md) · [Docker Compose](../lectures/08-docker-compose.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Container lab](#disposable-container-lab)
 
-**Use with Lectures 1, 6, 8, and 10.** Week 1 needs only the first section. By Lecture 10, everyone should be able to explain the boundaries. The disposable-container lab is formative; gVisor, microVMs, and managed sandbox services are optional architecture exploration. No new cloud account or infrastructure is required.
+*Optional · not graded* — **Does calling a folder “sandbox” protect the files inside?**
+
+<figure class="lesson-trace">
+  <figcaption>One write to a shared folder</figcaption>
+  <ol>
+    <li>A task tries to save a file.</li>
+    <li>Docker maps the folder to your disk.</li>
+    <li>The operating system checks the write.</li>
+  </ol>
+</figure>
+
+The task runs as you. A scratch folder you own is mounted read-only, so the write fails.
+
+**Predict first:** Suppose only that mount becomes writable. Can the file now appear on your laptop?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Yes. The mount gives the container access to the same files on your disk. The operating system enforces the mount settings, not the folder name.
+
+</details>
+
+**Use with Lectures 1, 6, 8 and 10.** Week 1 needs only [the safety checks](#week-1-minimum). By Lecture 10, aim to explain the boundaries. The disposable-container lab is practice; gVisor, microVMs and managed services are optional. No new cloud account or infrastructure is required.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -24,26 +46,18 @@
 
 ## Week 1 minimum
 
-Before your first session with a coding agent, follow these five rules. They take two minutes and prevent the common accidents: an agent editing files outside your project, a leaked key, or a change you cannot undo.
-
-1. **Start the agent only inside your product folder** (for example `recipe-box/`), never in your home folder.
-2. **Keep the default approval mode.** Never use full-access or skip-permission modes, such as Codex's `--yolo` or `danger-full-access` and Claude Code's `bypassPermissions`.
-3. **Keep no real secrets** in the repository or in the terminal you start the agent from: no API keys in files and none exported in that shell. Week 1 needs none.
-4. **Commit before each agent task**, so `git diff` shows exactly what the agent changed and `git restore <file>` can undo an edit. Files the agent created show up as untracked in `git status`; delete them by hand if you do not want them.
-5. **Find out whether your tool enforces a sandbox or only asks for approval** ([the comparison table](agent-driven-development.md#instructions-context-and-permissions)). An approval prompt is not a boundary: once you approve, the command runs with your permissions.
-
-**Check yourself:** after an agent task, `git status` lists only files inside your product folder, and `git diff` shows only changes you asked for.
+Before your first agent session, follow [Student setup: Permissions, privacy, and cost](student-setup.md#permissions-privacy-and-cost) (five checks, about two minutes). Use [the comparison table](agent-driven-development.md#instructions-context-and-permissions) to tell approval prompts from enforced limits.
 
 **When to read the rest:**
 
 | Lecture | Read | Why then |
 |---|---|---|
-| 1 | this section | you install a coding agent that can run shell commands |
+| 1 | [Setup safety checks](student-setup.md#permissions-privacy-and-cost) | before using a coding agent that can run shell commands |
 | 6 | [Design a bounded agent run](#design-a-bounded-agent-run), the product column | your extractor gets its first tool |
-| 8 | [the container lab](#disposable-container-lab) and [Network and model access](#network-and-model-access) | you run three containers and decide which one may reach a model |
+| 8 | [the container lab](#disposable-container-lab) and [Network and model access](#network-and-model-access) | you run three containers with [Docker Compose](../lectures/08-docker-compose.md) and decide which one may reach a model |
 | 10 | [Review and release](#review-and-release) | you harden the containers and decide who may release |
 
-**Optional; not graded:** [From weights to verified work](weights-to-verified-work.md) connects these ideas in a complete demo class: browser game decisions, native inference, training, Linux, an agent repair, and independent checks. A standard-library Python route works without downloading a model.
+[From weights to verified work](weights-to-verified-work.md) connects browser game decisions, native inference, training, Linux and an agent repair with independent checks. Its standard-library Python route needs no model download.
 
 ## Learning checkpoint
 
@@ -53,7 +67,7 @@ Before your first session with a coding agent, follow these five rules. They tak
 > - identify the filesystem, network, credential, process and resource boundaries of an agent run;
 > - demonstrate one enforced denial with the probe below, and state what it does **not** prove.
 
-**Predict first:** an agent runs in Docker with your home directory mounted writable and your provider key in its environment. Which of those two resources has the container protected from the agent?
+**Predict:** An agent runs in Docker with your home directory mounted writable and your provider key in its environment. Which of those two resources has the container protected from the agent?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -89,7 +103,7 @@ A sandbox is an **enforced execution boundary** with an explicit policy. Ask wha
 
 There are two separate attack paths: generated code can behave unexpectedly, and untrusted content can persuade an agent to call a powerful legitimate tool. Isolation limits consequences; it does not make the model's decisions correct. Validate the tool name, argument schema, target resource, user authorization, and output before continuing.
 
-Local inference changes where model computation runs. It does not restrict a shell tool. A sandbox with outbound access can still transmit mounted data to a remote endpoint. A process without network access can still corrupt a writable workspace. Match controls to the assets and task.
+[Local inference](local-inference.md) changes where model computation runs. It does not restrict a shell tool. A sandbox with outbound access can still transmit mounted data to a remote endpoint. A process without network access can still corrupt a writable workspace. Match controls to the assets and task.
 
 ## Choose the right boundary
 
@@ -147,7 +161,7 @@ No. Both ordinary containers share the Linux VM's kernel. The VM separates that 
 
 ## Design a bounded agent run
 
-Use the same plan for a coding assistant and for a product agent, adapting the allowed operations:
+Compare the two loops in [Agent-driven engineering](agent-driven-development.md). Each needs a plan for what the agent may do:
 
 | Control | Coding task example | Product extraction example |
 |---|---|---|
@@ -367,6 +381,8 @@ The other six lines still pass, and `ls scratch-copy` shows `eass-probe.txt`: th
 </details>
 
 **Explain the limits:** this probe observes file, identity, privilege and network properties in this one run. It does not test kernel vulnerabilities, all possible exfiltration paths, or arbitrary hostile code. `--network none` still allows loopback communication inside the container; inactive tunnel interfaces may also be listed. The probe checks a denied IPv4 route, not a fixed interface list. No published port or network bridge is added by the main command. A worktree is useful for review, but shared Git metadata and host paths need attention before you mount it into a runner.
+
+**Explain after:** From memory, why can `/etc` reject a write while `eass-probe.txt` appears on your disk? What enforces the limit on `/workspace`, and which observation would show it worked?
 
 ## Network and model access
 

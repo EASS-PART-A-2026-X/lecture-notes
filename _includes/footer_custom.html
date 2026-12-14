@@ -1,9 +1,9 @@
 {%- comment -%}
-  Previous/next pager in sidebar order (nav_order from _config.yml defaults), so there is one ordering
-  source. Printed inside the theme's <footer>; CSS places it first, and print hides the footer.
+  Previous/next stays within the page's track, in sidebar order from _config.yml.
+  Printed inside the theme's <footer>; CSS places it first, and print hides the footer.
 {%- endcomment -%}
 {%- unless page.path == "README.md" -%}
-{%- assign pager_pages = site.html_pages | where_exp: "item", "item.nav_order != nil" | sort: "nav_order" -%}
+{%- assign pager_pages = site.html_pages | where_exp: "item", "item.nav_order != nil" | where: "pager_track", page.pager_track | sort: "nav_order" -%}
 {%- assign pager_index = -1 -%}
 {%- for item in pager_pages -%}{%- if item.url == page.url -%}{%- assign pager_index = forloop.index0 -%}{%- endif -%}{%- endfor -%}
 {%- if pager_index >= 0 -%}

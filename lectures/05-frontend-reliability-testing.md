@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 4](04-browser-frontend.md) · [Next: Lecture 6 →](06-pydantic-ai-agents.md)
 
+**Is “no recipes” the same as “no answer”?**
+
+<figure class="lesson-trace">
+  <figcaption>One list request</figcaption>
+  <ol>
+    <li>The page shows a loading message.</li>
+    <li>The backend sends a response.</li>
+    <li>The page displays the result.</li>
+  </ol>
+</figure>
+
+`GET /recipes` returns `200` with `[]`. The page says “No recipes yet.”
+
+**Predict first:** This time the wait for the reply expires (a read timeout). What should the page say?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+“The backend took too long to answer. Reload the page to try again.” Show an error: without a reply, the page can’t tell whether the list is empty.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 16 November 2026, 16:00 Israel time, on Zoom
 > - **You leave with:** a usable interface and one automated product flow
-> - **Goals:** show loading, empty, error and success states with a next step; say what each test layer proves and what it fakes; prove a test fails when its code breaks ([details](#learning-checkpoint))
-> - **Prerequisites:** your Lecture 4 frontend is committed and `git status` is clean; repair: [Lecture 4 completion check](04-browser-frontend.md#completion-check)
-> - **Product milestone:** EX2 (due Mon 30 Nov 2026, 23:59) — this lecture produces most of it
-> - **Time:** prerequisite check and warm-up about 15 min, plus a browser download started before class; lab about 2 h in and after class (estimates)
-> - **Done when:** `uv run pytest` prints `8 passed` for Recipe Box (your count will differ) and the browser flow prints `1 passed`
+> - **Goals:** [Show four states and test what happens when code breaks](#learning-checkpoint)
+> - **Prerequisites:** Lecture 4 frontend committed, `git status` clean; repair: [Lecture 4 completion check](04-browser-frontend.md#completion-check)
+> - **Product milestone:** Most of EX2 (due Mon 30 Nov 2026, 23:59)
+> - **Time:** checks and warm-up about 15 min; start the browser download before class if needed; lab about 2 h in and after class (estimates)
+> - **Done when:** `uv run pytest` shows `8 passed` for Recipe Box (your count will differ); the browser flow shows `1 passed`
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,15 +58,11 @@
 
 ## Mission
 
-Your Recipe Box works on a good day. Today it learns to behave on a bad one: an empty list, nonsense input, a backend that is switched off or stops answering. You finish with screens that always say what is happening and what to do next, and a robot that clicks through one real product flow in a real browser.
+Show users what to do when the list is empty, input is invalid, or the backend stops or hangs. Check the message with the backend off. Then use a real browser test to create a record, reload, find it and delete it.
 
-> **EX2 progress:** this lecture produces most of EX2. The README's [assignments table](../README.md#assignments-and-deadlines) row, verbatim:
->
-> | Assignment | Deadline | What you hand in |
-> |---|---|---|
-> | EX2 — Frontend plus backend | Mon 30 Nov 2026 | Browser UI integrated with EX1: core flows, error states, one automated UI or integration flow, and reproducible run instructions |
->
-> Lecture 4 built the core flows. Today adds the error states, the automated flow, and the test instructions in your README (lab step 9).
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
+
+> **EX2 progress:** [EX2 is due Mon 30 Nov 2026, 23:59 Israel time](../README.md#assignments-and-deadlines). Lecture 4 integrated the browser’s core flows with EX1. Add loading, empty and error states, one automated UI or integration flow, and reproducible run instructions. Include test commands in your README (lab step 9). The [EX2 requirements](../guides/assignments-and-rules.md#ex2) don’t include the AI service.
 
 ## Before you start
 
@@ -104,18 +122,16 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+- Demonstrate loading, empty, error and success states with a next step.
+- Explain what AppTest replaces and what a real browser and backend add.
+- Use accessible locators and waiting assertions to catch a deliberate fault.
 
-- Demonstrate loading, empty, error, and success states with an actionable next step.
-- Explain the HTTP boundary substitute in AppTest and what a real browser/backend test adds.
-- Use accessible locators and waiting assertions; prove a relevant test detects a deliberate fault.
-
-**Predict first:** If all mocked UI tests pass while the real backend is stopped, what has and has not been established?
+**Predict first:** The backend is stopped, but all mocked UI tests pass. What have you proved?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-**Established:** the UI's handling of the responses you faked. For each canned reply, the page shows the right state and words, and each form sends the JSON you expect. **Not established:** that the real backend still sends those shapes, that the network path works, or that the database stores anything. Only the end-to-end test touches those. The test-layers figure in Concepts marks each part as real, fake or not exercised.
+The page handles the replies you supplied and sends the expected form JSON. You haven’t checked the real response shapes, network or database. Only the end-to-end test reaches those layers. Compare the [test layers](#testing-a-ui-in-layers) in the figure below.
 
 </details>
 
@@ -134,13 +150,13 @@ By the end, you should be able to:
 
 </details>
 
-**Bridge if needed:** [Tests with pytest](../guides/engineering-foundations.md#tests-with-pytest) for fixtures and assertions; [Tests, evaluations, and observability](../guides/engineering-foundations.md#tests-evaluations-and-observability) for test layers; [Failure, retries, and asynchronous work](../guides/engineering-foundations.md#failure-retries-and-asynchronous-work) for "is it safe to repeat?".
+**Bridge if needed:** [Fixtures and assertions](../guides/engineering-foundations.md#tests-with-pytest) · [Test layers](../guides/engineering-foundations.md#tests-evaluations-and-observability) · [When is a retry safe?](../guides/engineering-foundations.md#failure-retries-and-asynchronous-work)
 
 ## Concepts
 
 ### Four states every screen needs
 
-In Lecture 4 the page handled success and a backend 422. A usable screen handles four states.
+In Lecture 4 the page handled success and a backend 422. Now try listing recipes. A successful response with no rows lets you invite the user to add one. A failed request can look just as blank, but the list might be full. Choose the message from the outcome of the request, not just the number of rows on screen.
 
 | State | What the user sees | Streamlit tool |
 |---|---|---|
@@ -194,11 +210,9 @@ browser -> streamlit_app.py -> api.py  --HTTP-->  backend -> SQLite
 
 Three rules keep this boundary clean:
 
-1. **The frontend never touches the database**, not even for "one quick read". If the UI needs data, the backend grows an endpoint. This is a [course requirement](../README.md#three-service-product-requirements).
+1. **The frontend never touches the database**, not even for "one quick read". If the UI needs data, the backend grows an endpoint. This is a [product requirement](../guides/assignments-and-rules.md#three-service-product-requirements).
 2. **One module owns HTTP.** `streamlit_app.py` imports `streamlit`, `api` and the standard library's `string` (for `plain()`), nothing that does I/O. A cheap test guards against the common leak, an `import httpx` in the page; code review still matters, because no test sees every way around a rule.
 3. **The boundary speaks in typed values.** `api.py` returns a `Recipe` (a `TypedDict` mirroring the backend's `RecipePublic`) or raises a `BackendError` whose message is safe to show. httpx exceptions never leak out.
-
-`api.py` is the waiter: the diner never enters the kitchen, and a kitchen fire becomes "your order will be late".
 
 `TypedDict` helps static checking; it does not validate a received JSON body at run time. Today's AppTest tests check the UI against response shapes *you wrote by hand*; they do not prove the backend still sends them. Only the end-to-end test, or a check that validates a real `/recipes` response (the `TypeAdapter` stretch goal), touches the real contract. Break-it drill 4 shows the gap.
 
@@ -297,16 +311,16 @@ A red box with `httpx.ConnectError: [Errno 61] Connection refused` and a traceba
 
 </details>
 
-**2. Add the test tools** (in `frontend/`):
+**2. Add the test tools** (in `frontend/`). Expect the second command to download Playwright's Chromium. On Ubuntu or WSL2, replace it with `uv run playwright install --with-deps chromium`: this also installs system libraries with `sudo` and asks for your Ubuntu password. Already have Chrome (inside Ubuntu, on WSL2)? Skip the download and pass `--browser-channel chrome` to browser tests.
 
 ```bash
 uv add --dev pytest pytest-playwright respx
 uv run playwright install chromium
 ```
 
-The second command downloads Playwright's Chromium. On Ubuntu or WSL2, use `uv run playwright install --with-deps chromium` instead: it also installs the system libraries, using `sudo`, so it asks for your Ubuntu password. Already have Chrome (inside Ubuntu, on WSL2)? Skip the download and pass `--browser-channel chrome` to browser tests.
-
 **Version note:** checked 17 October 2026 against PyPI: Streamlit 1.66.0, httpx 0.28.1, pytest 9.1.1, pytest-playwright 0.10.0, Playwright 1.64.0 and respx 0.23.1. Every test on this page was run with exactly these versions.
+
+Configure `uv run pytest` to collect `tests/` only, leaving `e2e/` for an explicit run against the live app.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">frontend/pyproject.toml</span></figcaption>
@@ -464,7 +478,7 @@ The order of the two `except` clauses matters: every exception in `NOT_SENT` is 
 
 </details>
 
-**4. Add the states to the UI.** *Make the smallest change.* Delete `import httpx` and `show_error()`, catch `api.BackendError` instead of `httpx.HTTPStatusError` (showing `st.error(str(exc))`), then change:
+**4. Add the states to the UI.** *Make the smallest change.* Expect a spinner while loading and an error instead of a traceback on failure. Delete `import httpx` and `show_error()`, catch `api.BackendError` instead of `httpx.HTTPStatusError` (showing `st.error(str(exc))`), then change:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Update file</span> <span class="file-example-path">frontend/streamlit_app.py</span></figcaption>
@@ -714,7 +728,7 @@ The last test is the worked example for lab step 4. Read it in three parts. **Ar
 
 </details>
 
-**6. Enforce the boundary with a test** (extension; the `grep` in the completion check is the simple version).
+**6. Enforce the boundary with a test** (extension; the `grep` in the completion check is the simple version). An `import httpx` in the page should fail this test.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">frontend/tests/test_boundary.py</span></figcaption>
@@ -759,7 +773,7 @@ def test_ui_reaches_the_backend_only_through_api_py():
 
 </details>
 
-**7. One real-browser flow.** *Observe the real result.* Run the backend in one terminal and the frontend (`uv run streamlit run streamlit_app.py`) in another, then:
+**7. One real-browser flow.** *Observe the real result.* Expect the new recipe to survive a reload and disappear after deletion. Run the backend in one terminal and the frontend (`uv run streamlit run streamlit_app.py`) in another, then add this test:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">frontend/e2e/test_e2e.py</span></figcaption>
@@ -886,7 +900,7 @@ Run every command from `frontend/` unless a step says otherwise.
 
 ## Break it on purpose
 
-Break it, predict, read the exact error, fix it, keep the test that caught it.
+Predict which check will fail, make one change and read the exact error. Restore the code, rerun and keep the test that caught it.
 
 1. **Unplug the backend.** Replace the `try:` block around `api.list_recipes()` with a bare `recipes = api.list_recipes()`, then run `uv run pytest`. **Predict:** which test fails, and on which line?
 
@@ -946,26 +960,26 @@ Break it, predict, read the exact error, fix it, keep the test that caught it.
 
 ## Open-source track
 
-This week: [respond to review](../README.md#contribution-etiquette) on PR #1, and line up PR #2 for Lecture 6.
+**Follow up on PR #1** under the [open-source rules](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence). Line up PR #2 for Lecture 6.
 
-1. Check PR #1 (replace `NUMBER` with its number and `OWNER/REPO` with the upstream repository):
+1. Check PR #1 (substitute its number and the upstream `OWNER/REPO`):
 
    ```bash
    gh pr view NUMBER --repo OWNER/REPO --json state,reviewDecision,mergedAt,baseRefName
    gh search prs --author=@me --state=open
    ```
 
-2. Changes requested? Reproduce the point, push follow-up commits to the **same branch** (never a new PR), and reply in your own words: what changed and how you verified it. If CI failed, read the log before asking.
-3. No response after a week? One polite ping, no more. Meanwhile, pick your PR #2 candidate. On the day you open it, check again that the repository has more than 10,000 stars ([qualifying repositories](../README.md#qualifying-repositories)).
-4. Merged? Fill in its [evidence table](../README.md#evidence-table) row today.
+2. Changes requested? Reproduce the issue, push fixes to the **same branch** (no new PR) and reply yourself with the change and verification. Read any failing CI log before asking.
+3. No response after a week? One polite ping only. Pick PR #2’s candidate and recheck for more than 10,000 stars on opening day.
+4. Merged? Fill in the evidence row in your product README today.
 
 ## Working with AI assistants
 
-**Pattern 1: tests for the states.** "Here are `streamlit_app.py` and `api.py`. Write Streamlit AppTest tests that mock HTTP with respx for: list, empty, backend down, 422, lost reply after a POST. Import `BACKEND_URL` from `api` for the respx base URL. Use `AppTest.from_file("../streamlit_app.py", default_timeout=30)`. Don't change the app." *Verify:* run them, then break the code each test protects and watch it fail. A test that passes against broken code is decoration.
+**Test the states.** "Here are `streamlit_app.py` and `api.py`. Write Streamlit AppTest tests that mock HTTP with respx for: list, empty, backend down, 422, lost reply after a POST. Import `BACKEND_URL` from `api` for the respx base URL. Use `AppTest.from_file("../streamlit_app.py", default_timeout=30)`. Don't change the app." Run each test and confirm it fails when you break the code it protects.
 
-**Pattern 2: locator review.** "Which locators in this test are not role- or label-based, and which could match more than one element?" *Verify:* run it with `--headed --slowmo 500` and watch.
+**Review locators.** "Which locators in this test are not role- or label-based, and which could match more than one element?" Run it with `--headed --slowmo 500` and watch.
 
-A bounded work order for the lab's edit-and-delete test (the field names are the course's [one work-order template](../guides/agent-driven-development.md#one-work-order-template)):
+Write the automated edit-and-delete test yourself or give an assistant this work order ([optional template](../guides/optional-depth.md#agent-driven-development)):
 
 ```text
 Outcome:      an AppTest test proves that Save sends PATCH /recipes/1 with the
@@ -979,7 +993,7 @@ Acceptance:   the new test fails when api.update_recipe(rid, changes) is
 Stop:         if the test seems to need a change to the app code
 ```
 
-Read the diff before you run it. If your new test passes before any change you expected it to catch, record *already satisfied*; never manufacture a failure. Add one line to your README's AI-use note ([what it must contain](../README.md#working-method-ai-use-assessment-and-reproducibility)): the tool, the help, and the check you ran.
+Read the diff, then run the checks yourself. If the new test already passes before a planned change, record *already satisfied*; never manufacture a failure. Record tool, help and check in your [README AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
 **Spot the outdated suggestion.** Assistants trained on older code still produce these:
 
@@ -1020,6 +1034,8 @@ Expected: `8 passed` for the Recipe Box suite (seven AppTest tests and the bound
 | PR #1's status is checked, and any review is answered | the `gh pr view` output | [Open-source track](#open-source-track) |
 
 **Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+
+**Explain after:** From memory, explain why a timeout doesn’t mean the list is empty. If a create request times out while waiting for a reply, why check the list before trying again?
 
 ## Quick quiz
 
@@ -1085,6 +1101,9 @@ Weak (narrates lines): "It sets a timeout, calls `httpx.request`, catches except
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>More ways to test the frontend</summary>
+
 Optional:
 
 - **Validate responses** (after the core tests pass). In `api.py`, check each reply with a Pydantic `TypeAdapter(list[RecipeModel])`, so a changed backend contract becomes a clear `BackendError` instead of a `KeyError` (see Break-it drill 4).
@@ -1095,6 +1114,8 @@ Optional:
 - **Headlines for alerts.** Use `st.error(message, title="Backend unavailable")`.
 - **Trace a failure** (when an e2e test fails and you cannot see why). Run with `--tracing retain-on-failure`, then open the saved trace with `uv run playwright show-trace test-results/<test>/trace.zip`.
 - **A test for the missing arrow.** Add an AppTest test where `GET /recipes` answers 500 (the "4xx/5xx → Error" arrow of the states figure).
+
+</details>
 
 ## Common pitfalls
 
@@ -1111,11 +1132,14 @@ Optional:
 
 ## Instructor notes
 
+<details markdown="1">
+<summary>Teaching sequence and timing</summary>
+
 Suggested flow (minutes are estimates; if time runs short, teach steps 2–6 and assign the boundary test and drills 2–3 as the extension):
 
 1. Have everyone start `uv run playwright install chromium` first (2 min); it is slow on a shared network.
 2. Stop the backend under the Lecture 4 app and let the class read the traceback (5 min).
-3. Peer-instruction vote on the Predict-first question (10 min): individual poll, pairs discuss, re-vote, then a student explains ([pacing guide](../guides/learning-map.md#instructor-pacing-and-readiness-review)). Show the test-layers figure only after the re-vote.
+3. Peer-instruction vote on the Learning checkpoint prediction about mocked tests (10 min): individual poll, pairs discuss, re-vote, then a student explains ([pacing guide](../guides/learning-map.md#instructor-pacing-and-readiness-review)). Show the test-layers figure only after the re-vote.
 4. Refactor `api.py` live (15 min). Draw the "was it sent?" timeline and ask the Investigate questions before showing the table.
 5. Add the four states (10 min).
 6. Run the AppTest suite against the stashed Lecture 4 code (red), then the new code (green) (10 min). Walk through the exact-JSON test as the worked example.
@@ -1125,6 +1149,8 @@ Suggested flow (minutes are estimates; if time runs short, teach steps 2–6 and
 10. Exit ticket (2 min): "Name your most important flow, and say which of your tests would notice if the backend renamed one of its fields." The flow becomes your e2e test.
 
 Emphasize: mock at the boundary; a test counts only if it fails when the code breaks; "not sent" and "no reply" are different failures; the frontend never touches the database and never retries on its own. The `BackendUnavailable` message names today's run command, so it changes when the run procedure does (Lecture 8).
+
+</details>
 
 ## Read more
 

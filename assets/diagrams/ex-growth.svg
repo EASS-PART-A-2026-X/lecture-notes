@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384" role="img" aria-labelledby="t d">
+  <title id="t">One product grows across three hand-ins</title>
+  <desc id="d">Keep the same product repository. EX1 starts with an API and saved data. EX2 keeps both and adds a browser flow. EX3 keeps the browser and backend and adds a separate AI service and Docker Compose.</desc>
+  <rect width="640" height="384" fill="#ffffff"/>
+  <!-- A 480-unit grid keeps 24-unit labels at 14.4 px when the plate is 288 px wide. -->
+  <g transform="scale(1.33333333)" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" font-size="24" fill="#0f1e3a" stroke-width="2.5">
+    <path d="M10 12 H21 L25 16 H37 V33 H10 Z M10 20 H37" fill="none" stroke="#1d4e89" stroke-linejoin="round"/>
+    <text x="48" y="31" font-weight="700">One product repository</text>
+    <g fill="#f7f5ef" stroke="#1d4e89">
+      <rect x="65" y="48" width="135" height="68" rx="6"/>
+      <rect x="65" y="130" width="135" height="68" rx="6"/>
+      <rect x="209" y="130" width="104" height="68" rx="6"/>
+      <rect x="65" y="212" width="135" height="68" rx="6"/>
+      <rect x="209" y="212" width="104" height="68" rx="6"/>
+      <rect x="322" y="212" width="150" height="68" rx="6"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="31" y="90" font-weight="700">EX1</text>
+      <text x="132" y="77">API +<tspan x="132" dy="26">saved data</tspan></text>
+
+      <text x="31" y="172" font-weight="700">EX2</text>
+      <text x="132" y="159">API +<tspan x="132" dy="26">saved data</tspan></text>
+      <text x="261" y="159">Browser<tspan x="261" dy="26">flow</tspan></text>
+      <text x="261" y="94">EX2 adds</text>
+      <path d="M261 100 V119" stroke="#1d4e89"/>
+      <path d="M254 116 L261 127 L268 116 Z" fill="#1d4e89"/>
+
+      <text x="31" y="254" font-weight="700">EX3</text>
+      <text x="132" y="241">API +<tspan x="132" dy="26">saved data</tspan></text>
+      <text x="261" y="241">Browser<tspan x="261" dy="26">flow</tspan></text>
+      <text x="397" y="241">Separate AI<tspan x="397" dy="26">+ Compose</tspan></text>
+      <text x="397" y="176">EX3 adds</text>
+      <path d="M397 182 V201" stroke="#1d4e89"/>
+      <path d="M390 198 L397 209 L404 198 Z" fill="#1d4e89"/>
+    </g>
+  </g>
+</svg>

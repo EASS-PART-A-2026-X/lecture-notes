@@ -2,9 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course guide](../README.md) · [Software factory lab](software-factory-lab.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Spot the bug](#spot-the-weakened-assertion)
 
-**Related guides:** [Student setup](student-setup.md) and [Models and AI literacy](models-and-ai-literacy.md) for tools and terms · [Agent sandboxes](agent-sandboxes.md#week-1-minimum) for the execution boundary · [Local inference](local-inference.md) for the model-server path · [Manifests, skills and evals](engineering-contracts.md) for engineering contracts · [the learning map](learning-map.md) for the class-by-class route.
+*Optional · not graded* — **Can tests pass for the wrong reason?**
+
+<figure class="lesson-trace">
+  <figcaption>One patch for a recipe filter</figcaption>
+  <ol>
+    <li>You ask for vegan recipes only.</li>
+    <li>An assistant edits the project.</li>
+    <li>A test checks the returned titles.</li>
+  </ol>
+</figure>
+
+Only Hummus has the vegan tag. The test fails because the filter also returns Shakshuka.
+
+**Predict first:** Change only the test to ask whether Hummus appears. Does it pass? Did the filter improve?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+It passes. Hummus is there, but the filter still returns Shakshuka. Compare the full list with the one you asked for.
+
+</details>
+
+Use this guide to review a coding assistant’s patch or trace an agent inside your product. Before delegating, see [Student setup](student-setup.md), especially [permissions, privacy, and cost](student-setup.md#permissions-privacy-and-cost).
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -32,9 +54,9 @@
 > - show a test that fails for the right reason, then passes, and tell it apart from a wrong-reason failure;
 > - explain why an `AGENTS.md` rule cannot block network access, and name what can.
 
-**Core path and timing.** Week 1: [the two loops](#two-connected-loops), the first five fields of the [work order](#one-work-order-template) and the [permissions table](#instructions-context-and-permissions). From Lecture 2 or 3: [right reason vs wrong reason](#right-reason-vs-wrong-reason). Lecture 6: [the product loop](#the-product-loop). Lecture 9: [from trace to improvement](#from-trace-to-improvement). Everything marked optional is depth, not an assignment requirement; this guide adds no graded submission.
+**When to practice.** Week 1: [the two loops](#two-connected-loops), the first five fields of the [work order](#one-work-order-template) and the [permissions table](#instructions-context-and-permissions). From Lecture 2 or 3: [right reason vs wrong reason](#right-reason-vs-wrong-reason). Lecture 6: [the product loop](#the-product-loop). Lecture 9: [from trace to improvement](#from-trace-to-improvement).
 
-**Predict first:** your coding agent reports "all tests pass". Name two ways that can be true while the bug is still there.
+**Predict:** Your coding agent reports "all tests pass". Name two ways the bug could survive, including one where the agent never touched the tests.
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -58,7 +80,7 @@ Any two of these:
 
 ## Two connected loops
 
-You need both kinds of engineering: **using agents to deliver software** and **designing agents that run inside software**. Keep the first practice running throughout the course; use the second to build the AI service from Lecture 6 onward.
+You can **use an agent to deliver software** from Week 1 or work by hand. From Lecture 6, you **build an agent that runs inside your software** either way.
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Two agent loops diagram, scroll horizontally">
@@ -88,6 +110,8 @@ The learning goal is to explain and improve each loop: its inputs, tools, state,
 
 ## The vocabulary
 
+For help choosing tools, see [Models and AI literacy](models-and-ai-literacy.md).
+
 | Concept | Meaning in this course | Concrete example |
 |---|---|---|
 | Model | Produces text or structured requests for actions | Suggests calling `allowed_tags` (Lecture 6: the extractor's read-only tag-list tool) |
@@ -105,7 +129,7 @@ Names overlap across products. Inspect what a component actually executes, persi
 
 ## The development loop
 
-**CLI-first practice:** start with the repository's existing `git`, `gh`, search, test and Compose commands. Read help when needed, ask for a small observable change, and inspect the actual result. Add a skill for a recurring procedure or an MCP integration when its host capabilities justify the extra interface. The [CLI-first lab](cli-first-agents.md) builds and checks a small command and tests where these choices help; no MCP server or commercial agent is required.
+**CLI-first practice:** start with the repository's `git`, `gh`, search, test and Compose commands. Read help, ask for a small observable change, and inspect the result. Consider a skill for a recurring procedure or MCP when the host’s capabilities justify another interface. The [CLI-first lab](cli-first-agents.md) needs no MCP server or commercial agent. [Manifests, skills and evals](engineering-contracts.md) shows how to check whether a skill helps.
 
 Codex, Claude Code, and OpenCode are coding harnesses. The transferable habit is to give the agent a meaningful outcome and a way to check it. OpenAI's [Codex prompting guide](https://learn.chatgpt.com/docs/prompting) and Anthropic's [verification guidance](https://code.claude.com/docs/en/best-practices) both recommend concrete context and checks.
 
@@ -296,7 +320,9 @@ The agent changed the test instead of the code. Its implementation probably answ
 
 </details>
 
-A green result is evidence about the checks that ran. If the assistant weakened an assertion or silently skipped a test, that result no longer answers the original question. Keep requirements and verification under review too.
+A passing result covers only the checks that ran. Review changes to the requirements and tests as carefully as the implementation.
+
+**Explain after:** Without looking at the diff, describe an independent request that would catch the unknown-tag bug. Which status and response body would you check, and why can 14 passing tests miss it?
 
 ## Instructions, context, and permissions
 
@@ -310,7 +336,7 @@ Repository instructions hold stable facts: layout, commands, conventions, and im
 | [Claude Code](https://code.claude.com/docs/en/sandboxing) | [`CLAUDE.md`](https://code.claude.com/docs/en/memory); it reads `AGENTS.md` only when no `CLAUDE.md` exists in the working folder or above it | [permission modes](https://code.claude.com/docs/en/permissions) (the default asks before the first use of each tool) plus allow / ask / deny rules | **Optional, off by default.** `/sandbox` turns on an OS sandbox (Seatbelt; bubblewrap on Linux and WSL2) for shell commands only; file-edit tools, MCP servers and hooks run outside it. |
 | [OpenCode](https://opencode.ai/v2/docs/permissions) (V2) | [`AGENTS.md`](https://opencode.ai/v2/docs/instructions) only; no `CLAUDE.md` fallback | allow / ask / deny rules per action | **None.** Its documentation warns that `shell` runs with your user's filesystem, process and network authority. |
 
-**Check your tool** before the first session: which row are you in, and is the sandbox actually on? Then follow the [Week 1 minimum](agent-sandboxes.md#week-1-minimum). To design a run with real limits, see [Design a bounded agent run](agent-sandboxes.md#design-a-bounded-agent-run). Versions change these defaults; read the documentation for the version you installed. Running a model locally changes where inference happens; it does not restrict what generated code or tool calls can do. Containment is the sandbox's job.
+**Check your tool** before the first session: which row are you in, and is the sandbox actually on? Check your installed version's documentation; defaults change. See the [Week 1 minimum](agent-sandboxes.md#week-1-minimum) and [Design a bounded agent run](agent-sandboxes.md#design-a-bounded-agent-run). [Local inference](local-inference.md) changes where the model runs, not what generated code or tools can do.
 
 One `AGENTS.md` at the product root serves Codex, OpenCode and, if you have no `CLAUDE.md`, Claude Code. Keep it short: Codex stops reading at 32 KiB by default, and every line costs context in every session. Here is an example **to adapt in your product repository**, not an active instruction file in these notes:
 
@@ -503,7 +529,7 @@ No second language or cloud account is needed to learn these ideas.
 
 ## Practice across the semester
 
-Use these short activities within the existing lectures. They add practice rather than new graded submissions.
+Match these activities to [the learning map](learning-map.md). They add no graded submissions.
 
 | Meeting | Agent-driven practice | Evidence to discuss |
 |---|---|---|
@@ -516,7 +542,7 @@ Use these short activities within the existing lectures. They add practice rathe
 | 10 | Revisit the factory lab's [delivery milestones](software-factory-lab.md#read-the-delivery-milestones) | Candidate identity, checks, review, delivery status |
 | Clinics | Repair a new failure and explain it individually | Diagnosis, targeted change, and demonstrated behavior |
 
-For upstream contributions, follow each project's AI policy and the course's [contribution etiquette](../README.md#contribution-etiquette). Students write maintainer-facing text themselves. A classroom factory exercise does not authorize automated submissions to another project.
+For upstream contributions, follow each project's AI policy and the course's [contribution etiquette](assignments-and-rules.md#contribution-etiquette). Students write maintainer-facing text themselves. A classroom factory exercise does not authorize automated submissions to another project.
 
 ## Quick quiz
 

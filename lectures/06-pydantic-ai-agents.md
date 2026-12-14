@@ -3,15 +3,46 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 5](05-frontend-reliability-testing.md) · [Next: Lecture 7 →](07-third-service-contracts.md)
 
+**Who decides if the agent is finished?**
+
+<figure class="course-diagram course-diagram--first">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Agent decisions">
+    <img src="../assets/diagrams/agent-loop-first.svg" alt="Model proposals loop through code checks until acceptance or failure." width="640" height="400">
+  </div>
+  <figcaption>Trace the two ways back to the model in the <a href="../assets/diagrams/agent-loop-first.svg">full-size diagram</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+The application sends the prompt and history to the model. The model proposes a tool call or an answer; it cannot run code or save data.
+
+- Code checks the arguments, runs a permitted tool and sends its result back in the history.
+- For invalid output, code adds feedback to the history and asks again while retries remain (here, up to two corrections).
+- If the schema and tag checks pass, the loop returns a typed recipe. That doesn't prove accuracy. Exhausted retries or an unhandled error stop the run.
+
+</details>
+
+A recipe tagged `vegan` passes. A retry is available.
+
+**Predict first:** Change only the tag to `spicy`, which isn't allowed. What happens next?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+`check_tags` rejects `spicy` and raises `ModelRetry`. Code sends feedback and asks again. In the test, only the corrected `vegan` result gets through.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 23 November 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** a small domain agent in its own service; second upstream PR opened
-> - **Goals:** tell the model, provider, coding harness and application agent apart; trace a tool call, a validation retry and the final typed result; test the agent with no key and no network ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 5 works (`uv run pytest` passes in `frontend/`) and you can read a Pydantic model with `Field` limits; repair: [Python you need to read](../guides/engineering-foundations.md#python-you-need-to-read)
-> - **Product milestone:** EX2 (due Mon 30 Nov 2026, 23:59) does not need this service; finish EX2's flows first if you are behind. This service is the Pydantic AI part of EX3 (due Mon 11 Jan 2027, 23:59).
-> - **Time:** prerequisite check about 10 min and preparation about 20 min before class; lab about 2 h after class (estimate)
-> - **Done when:** `uv run pytest` in `ai-service/` prints `6 passed` with no API key and no network
+> - **You leave with:** a separate agent service; upstream PR #2 opened
+> - **Goals:** trace tool calls, validation and retries ([details](#learning-checkpoint))
+> - **Prerequisites:** Lecture 5's `uv run pytest` passes in `frontend/`; you can read Pydantic `Field` limits. Repair: [Python you need to read](../guides/engineering-foundations.md#python-you-need-to-read)
+> - **Product milestone:** If behind, finish EX2's flows first (due Mon 30 Nov 2026, 23:59). Pydantic AI is for EX3 (due Mon 11 Jan 2027, 23:59), not EX2.
+> - **Time:** about 10 min checks and 20 min preparation before class; 2 h lab afterwards (estimate)
+> - **Done when:** `uv run pytest` in `ai-service/` prints `6 passed` without an API key or network
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +67,9 @@
 
 ## Mission
 
-Paste a messy recipe, get back validated JSON. You build a small agent that turns free text into a typed result with schema and domain checks, served by its own FastAPI app on port 8001, and you test it with no network, no API key and no bill. Whether the answers are *right* is a separate question, which Lecture 9's evaluation cases answer. In Lecture 7 this agent becomes your third service.
+Turn a messy paste into checked JSON in a separate FastAPI app on port 8001. Offline tests show which answers your code accepts, not whether they're true. Lecture 7 connects this third service; Lecture 9 measures accuracy.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -52,13 +85,13 @@ Paste a messy recipe, get back validated JSON. You build a small agent that turn
 
 No paid AI account is needed, today or later.
 
-**Before you start:** prepare in about 20 minutes. Read these two sections; everything else linked here is optional.
+**Before you start:** about 20 minutes. No GPU or local model server is required.
 
-1. [The path from text to tokens](../guides/local-inference.md#the-path-from-text-to-tokens) in the local-inference guide (about 8 minutes): what a model actually receives and returns.
+1. [Trace the input](../guides/models-and-ai-literacy.md#tokens-context-memory-and-retrieval) (about 8 minutes): prompt and tool descriptions become model-specific tokens. The model returns tokens that become text or a proposed call for code to check.
 2. [Six things to distinguish](../guides/models-and-ai-literacy.md#six-things-to-distinguish) in the models guide (about 8 minutes): model, provider, harness and your application are different things.
 3. Write one sentence: "In Recipe Box, the code that decides whether a model's proposal is accepted lives in …". Check it against the [Concepts](#concepts) below after class.
 
-Optional: the [training/runtime data map](../guides/models-and-ai-literacy.md#a-visual-data-lifecycle), the [latency experiment](../guides/local-inference.md#latency-experiment) and [Agent sandboxes](../guides/agent-sandboxes.md) (how a coding harness's tool authority is enforced). A GPU or a local model server is never required.
+**Optional:** [Training/runtime data map](../guides/models-and-ai-literacy.md#a-visual-data-lifecycle); [Local inference](../guides/optional-depth.md#local-inference) for the path from text to tokens and the latency experiment.
 
 <details markdown="1">
 <summary>Words you'll meet today</summary>
@@ -103,21 +136,21 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+**You will be able to:**
 
-- Distinguish the model, the provider, a coding harness and the Pydantic AI application agent, and say which one your code controls.
-- Trace a tool request, application execution, output validation, retry and final typed result.
-- Explain why offline substitute tests prove the wiring and retry rules your code controls, but not the quality of a real model's answers.
+- Distinguish model, provider, coding harness and application agent. Which do you control?
+- Trace a tool call through execution, validation, retry and typed output.
+- Explain what an offline substitute tests and why it cannot measure model quality.
 
-**Predict first:** a returned recipe passes the schema but invents an ingredient that is not in the pasted text. Which kind of check could reveal that?
+**Predict:** A recipe passes the schema but includes an ingredient absent from the paste. Which check could reveal that?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
 The schema cannot: an invented ingredient is still a valid string. Two checks can:
 
-- **A grounding check in code.** An output validator can compare each ingredient with the text the user sent (`ctx.prompt` holds it) and raise `ModelRetry("These ingredients are not in the text: [...]")`. A plain substring test is crude (it misses "2 cloves garlic" vs "garlic"), but it shows the idea: your code, not the model, decides what is accepted.
-- **An evaluation case.** In Lecture 9 you keep pasted texts with their *expected* ingredients and score real model answers against them. That measures how often the problem happens, which a single validator cannot tell you.
+- **A grounding check in code.** Compare ingredients with the original text (`ctx.prompt`) in an output validator. Raise `ModelRetry("These ingredients are not in the text: [...]")` on a mismatch. A substring check is crude (it can miss "2 cloves garlic" vs "garlic"), but your code decides what passes.
+- **An evaluation case.** Lecture 9 scores real answers against expected ingredients for saved inputs. This measures how often the problem occurs, unlike a single validator.
 
 </details>
 
@@ -132,7 +165,7 @@ The schema cannot: an invented ingredient is still a valid string. Two checks ca
 
 1. Only the HTTP transport to the backend is fake. Your client code, error mapping and UI logic all run. Today `agent.override(model=...)` plays the same role for the model.
 2. `422`, produced by FastAPI's validation *before* your function runs, so no work (and later, no model call) happens.
-3. It does not count yet: only merged PRs count. Keep its row and mark the merge evidence as pending ([what counts as merged](../README.md#what-counts-as-merged)).
+3. It does not count yet: only merged PRs count. Keep its row and mark the merge evidence as pending ([what counts as merged](../guides/assignments-and-rules.md#what-counts-as-merged)).
 
 </details>
 
@@ -140,13 +173,13 @@ The schema cannot: an invented ingredient is still a valid string. Two checks ca
 
 ### Model, provider, coding harness, application agent
 
-Four different things are casually called "the AI". They run at different times and are controlled by different people:
+Both `vegan` and `spicy` are strings, but only `vegan` is on Recipe Box's list. Which of these four parts enforces that rule?
 
 | Term | In Recipe Box | When it runs | Who controls what it may do |
 |---|---|---|---|
 | **Model** | the weights behind an ID such as `ollama:<tag>` or `openai:<model-id>`; `test` in your tests | whenever a request reaches it | nobody inside it: it only returns text and *proposed* calls |
 | **Provider** | the service that answers model requests: a hosted API, or Ollama on your laptop | request time | the provider account, key and data settings; your `.env` picks it |
-| **Coding harness** | Claude Code, Codex or OpenCode in your editor or terminal | development time, while you write code | you, through its permission settings and [sandbox](../guides/agent-sandboxes.md) |
+| **Coding harness** | Claude Code, Codex or OpenCode in your editor or terminal | development time, while you write code | you, through its permission settings and the limits enforced by the [sandbox (optional reading)](../guides/optional-depth.md#agent-sandboxes) |
 | **Application agent** | `extract_agent` in `ai-service`: the Pydantic AI agent loop | request time, once per `POST /extract` | your code: the tools you register, the validators, `retries`, and what the service can reach |
 
 The coding harness and the application agent are both **harnesses**: controller code that builds a model's context and runs the tool calls the model proposes ([definition](../guides/models-and-ai-literacy.md#six-things-to-distinguish)). One edits your source code while you develop; the other turns a user's text into a checked result at request time.
@@ -155,7 +188,7 @@ Changing the model in your editor does not change `ai-service`'s `AI_MODEL`, and
 
 ### An agent is a loop around a model
 
-A Pydantic AI `Agent` bundles a **model**, **instructions**, **tools**, an **output type** and **dependencies**. `await agent.run(text, deps=...)` runs a loop: send a model request, run whatever the model asked for, check the result, and repeat until a valid output or a limit.
+A Pydantic AI `Agent` bundles a **model**, **instructions**, **tools**, an **output type** and **dependencies**. `await agent.run(text, deps=...)` runs a loop: send a model request, check the proposed call, run a permitted tool or validate the result, and repeat until a valid output or a limit.
 
 **Predict:** in the retry test below, the model's first answer uses a forbidden tag and its second answer is valid. How many model requests does the whole run make?
 
@@ -327,21 +360,21 @@ The same application schema does not guarantee equal task quality.
 
 </details>
 
-Optional examples: [OpenAI typed extraction](../guides/model-apis-and-decisions.md#openai-typed-extraction-through-responses), [Claude Messages](../guides/model-apis-and-decisions.md#claude-messages-is-a-different-contract) and [Pydantic AI adapters](../guides/model-apis-and-decisions.md#pydantic-ai-one-application-type-different-adapters). They are scratch experiments; today's service remains the reference implementation.
+**Optional:** compare OpenAI typed extraction, Claude Messages and Pydantic AI adapters in [Model APIs and decisions](../guides/optional-depth.md#model-apis-and-decisions). These are scratch experiments; today's service remains the reference.
 
 ### Code, a quick decision or deeper reasoning?
 
 Use Python for unit conversions, access checks and exact limits. A narrow decision model can choose among labels, such as recipe / unrelated / uncertain; it does not replace the general model that writes an arbitrary title and ingredients. A capable reasoning model may help with an ambiguous task, at a different resource cost. “System 1 / System 2” is an analogy for quick judgment versus deliberation, not a literal pair of brains inside an API.
 
-**Pair exercise, three minutes:** assign each operation to code, a classifier, a general model or human review: convert 1.5 hours to minutes; classify unrelated text; extract ingredients; authorize a database write. Explain the failure that would change your choice. Code computes the conversion and checks authorization; classification is a possible narrow-model task; extraction needs generation. A consequential unresolved judgment can defer to a person. These choices need no extra model installation. [Jev and mixed routing](../guides/model-apis-and-decisions.md#jev-and-the-openclaw-case-study) are optional depth after the core agent works.
+**Pair exercise, three minutes:** assign each operation to code, a classifier, a general model or human review: convert 1.5 hours to minutes; classify unrelated text; extract ingredients; authorize a database write. Explain the failure that would change your choice. Code computes the conversion and checks authorization; classification is a possible narrow-model task; extraction needs generation. A consequential unresolved judgment can defer to a person. These choices need no extra model installation. After your agent works, the same optional guide covers Jev and mixed routing.
 
 ### Why a separate service
 
-The [course requires](../README.md#three-service-product-requirements) an independent third service; an agent class inside the backend doesn't count. So `ai-service/` is its own uv project with its own lockfile and tests, on port 8001, with `GET /health` and `POST /extract`. In Lecture 7 the backend calls it over HTTP.
+The [course requires](../guides/assignments-and-rules.md#three-service-product-requirements) an independent third service; an agent class inside the backend doesn't count. So `ai-service/` is its own uv project with its own lockfile and tests, on port 8001, with `GET /health` and `POST /extract`. In Lecture 7 the backend calls it over HTTP.
 
 ## Live demo
 
-**1. Scaffold** (from the repository root). *Make the smallest change.*
+**1. Scaffold** (from the repository root). *Make the smallest change.* Check for `ai-service/app/` and `ai-service/tests/`.
 
 ```bash
 uv init --app --no-package --python 3.14 ai-service
@@ -356,6 +389,8 @@ rm main.py
 The `openai` extra also covers Ollama.
 
 > **Version note:** every message quoted on this page was captured with `pydantic-ai-slim` 2.57.0 on 17 October 2026. Pydantic AI releases often; a newer 2.x may word a message differently, but the behavior should not change. `uv pip show pydantic-ai-slim` shows what you have.
+
+These settings make pytest look in `tests/` and FastAPI load `app.main:app`.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">ai-service/pyproject.toml</span></figcaption>
@@ -373,7 +408,7 @@ entrypoint = "app.main:app"
 
 </figure>
 
-**2. The contract** (in `ai-service/`). *State the contract.*
+**2. The contract** (in `ai-service/`). *State the contract.* Expect spaces alone to give `422` before a model call: `str_strip_whitespace=True` trims the text before checking length, as in Lecture 2.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/app/schemas.py</span></figcaption>
@@ -403,9 +438,7 @@ class RecipeExtraction(BaseModel):
 
 </figure>
 
-`str_strip_whitespace=True` trims the text before the length check, as in Lecture 2, so a body of spaces is a `422` and never reaches the model.
-
-**3. The agent.** *Make the smallest change.*
+**3. The agent.** *Make the smallest change.* One tag list drives both the tool and the validator.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/app/agent.py</span></figcaption>
@@ -473,7 +506,7 @@ def check_tags(ctx: RunContext[Deps], output: RecipeExtraction) -> RecipeExtract
 
 </figure>
 
-**4. The service.** *Make the smallest change.*
+**4. The service.** *Make the smallest change.* `/health` answers without a model; `/extract` waits for a checked recipe.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/app/main.py</span></figcaption>
@@ -543,7 +576,7 @@ curl -s http://localhost:8001/extract \
 
 </details>
 
-**6. Test it without a model** (files in `ai-service/tests/`). *Observe the real result.*
+**6. Test it without a model** (files in `ai-service/tests/`). *Observe the real result.* The guard blocks real model requests.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/tests/conftest.py</span></figcaption>
@@ -566,6 +599,8 @@ def client() -> TestClient:
 ```
 
 </figure>
+
+Expect three passing tests: a good recipe, rejected input and a corrected tag.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/tests/test_extract.py</span></figcaption>
@@ -806,7 +841,7 @@ Notice also that nothing *enforces* "use only those codes" yet: adding that chec
 
 **Extension (optional):**
 
-- **A real-model run.** The free route is a local model through Ollama; [Use a local model in your AI service](../guides/local-inference.md#use-a-local-model-in-your-ai-service) gives a dated default tag, expected latency and the exact settings. Put the settings in a git-ignored `.env` at the repository root (`git check-ignore -v .env` proves it is ignored), then run `uv run --env-file ../.env fastapi dev --port 8001` in `ai-service/`:
+- **A real-model run.** The free route is a local model through Ollama; under [Local inference](../guides/optional-depth.md#local-inference), “Use a local model in your AI service” gives a dated default tag, expected latency and the exact settings. Put the settings in a git-ignored `.env` at the repository root (`git check-ignore -v .env` proves it is ignored), then run `uv run --env-file ../.env fastapi dev --port 8001` in `ai-service/`:
 
   ```text
   AI_MODEL=ollama:<tag>
@@ -825,7 +860,7 @@ Notice also that nothing *enforces* "use only those codes" yet: adding that chec
 
 ## Break it on purpose
 
-Each drill: predict, run, then explain in one sentence. Restore the code after each drill.
+Predict the symptom, run each drill and explain the result in one sentence. Restore the code and rerun the tests after each drill.
 
 1. **Make the validator bite.** Add `import pytest`, add `UnexpectedModelBehavior` to the `pydantic_ai` import, and add a test where the model never learns:
 
@@ -882,9 +917,9 @@ Each drill: predict, run, then explain in one sentence. Restore the code after e
 
 ## Open-source track
 
-This week: **open PR #2** and keep PR #1 moving ([rules](../README.md#open-source-contribution-rule-and-evidence)).
+**Open PR #2** and follow up on #1. Check [upstream eligibility](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence) before opening.
 
-1. On the day you open it, re-check the repository (stars are measured when the PR is opened):
+1. On opening day, verify more than 10,000 stars and save dated evidence:
 
    ```bash
    gh repo view OWNER/REPO --json stargazerCount,licenseInfo,pushedAt,isFork
@@ -892,16 +927,14 @@ This week: **open PR #2** and keep PR #1 moving ([rules](../README.md#open-sourc
 
 2. Re-read CONTRIBUTING and the AI-use policy; they change. For example, as of October 2026 Streamlit has paused pull requests from outside its maintainer team, so it is not a PR target right now.
 3. Make it a distinct change, not a slice of PR #1. Small is fine.
-4. Write the description yourself: the problem, the change, how you verified it.
-5. Add the row to your [evidence table](../README.md#evidence-table) and check PR #1 with `gh pr view`, as in Lecture 5. Mark merge evidence as **pending** until a maintainer merges: only merged PRs count.
+4. Write all maintainer-facing text yourself. In the description, cover problem, change and verification.
+5. Add your [evidence row](../guides/assignments-and-rules.md#evidence-table); mark merge evidence **pending** until merged. Check PR #1 with `gh pr view` as in Lecture 5.
 
 ## Working with AI assistants
 
-Your coding assistant is a coding harness: it changes source code during development, with the permissions you give it. Today's application agent handles product input at request time, with the tools your code registers. They need different tools, permissions and checks; the [product loop](../guides/agent-driven-development.md#the-product-loop) compares them.
+Work manually or use the [optional work order](../guides/optional-depth.md#agent-driven-development): **Outcome**, **Files**, **Non-goals**, **Verify with** (`uv run pytest` in `ai-service/`), **Review focus** (validator and tests). Keep coding permissions separate from application tools. Inspect the whole diff, run checks yourself and record tool, help and checks in your product README's [AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
-When you delegate part of today's lab, write the request with the course's [one work-order template](../guides/agent-driven-development.md#one-work-order-template): one **Outcome**, the **Files** it may change, **Non-goals**, the exact **Verify with** command (`uv run pytest` in `ai-service/`), and your **Review focus** (usually the validator and the tests). Read the whole diff before you run it, and add one line to your README's AI-use note: the tool, what it helped with, and the check you ran.
-
-**Pattern 1: pin the version.** "I use pydantic-ai-slim 2.57 (from `uv pip show pydantic-ai-slim`). Use `output_type`, `instructions`, `result.output` and `@agent.tool` with `RunContext`. Here is my `schemas.py`. Write the agent." *Verify:* `grep -rnE "result_type|result\.data|usage\(\)|google-gla|system_prompt" app tests` prints nothing, and the tests pass with the guard on. Put these version facts in your repository's `AGENTS.md` or `CLAUDE.md` so every assistant session sees them ([instructions, context, and permissions](../guides/agent-driven-development.md#instructions-context-and-permissions)), and keep using the same grep to check.
+**Pattern 1: pin the version.** "I use pydantic-ai-slim 2.57 (from `uv pip show pydantic-ai-slim`). Use `output_type`, `instructions`, `result.output` and `@agent.tool` with `RunContext`. Here is my `schemas.py`. Write the agent." *Verify:* `grep -rnE "result_type|result\.data|usage\(\)|google-gla|system_prompt" app tests` prints nothing, and the tests pass with the guard on. Put these version facts in your repository's `AGENTS.md` or `CLAUDE.md` so every assistant session sees them, and keep using the same grep to check.
 
 **Pattern 2: tests from failures.** "Write a `FunctionModel` test where the model first returns an invalid value, then a valid one; assert that the endpoint returns the valid one." *Verify:* delete the rule it protects. The test must fail.
 
@@ -952,7 +985,9 @@ Expected: `3 passed` for the core tests shown above, `6 passed` with the three e
 | No key in Git: at the repository root, `git check-ignore -v .env` prints a rule and `git ls-files .env` prints nothing | the command output | [Lecture 1](01-environment-git-docker-ai.md) |
 | PR #2 is opened and its evidence row says merge evidence is pending | the PR link in your evidence table | [Open-source track](#open-source-track) |
 
-**Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+**Not yet?** Repair and rerun before the next lab.
+
+**Explain after:** From memory, why did the test return `vegan`, not `spicy`? Can valid tags prove an ingredient came from the paste? What check would you add?
 
 ## Quick quiz
 
@@ -1013,7 +1048,7 @@ Both replace what you don't control at its boundary: HTTP in Lecture 5, the mode
 <details markdown="1">
 <summary>What a strong answer mentions</summary>
 
-- **Reasons:** the [README requires](../README.md#three-service-product-requirements) an independent third service, and an agent class inside the backend does not count; the backend stays the only owner of storage and validates the AI service's answer like any other untrusted input (Lecture 7); the agent has its own dependencies, lockfile, tests and failure modes, so a slow or broken model cannot take down ordinary CRUD (Lectures 7–9).
+- **Reasons:** the [course requires](../guides/assignments-and-rules.md#three-service-product-requirements) an independent third service, and an agent class inside the backend does not count; the backend stays the only owner of storage and validates the AI service's answer like any other untrusted input (Lecture 7); the agent has its own dependencies, lockfile, tests and failure modes, so a slow or broken model cannot take down ordinary CRUD (Lectures 7–9).
 - **A real cost:** one more process to run and deploy, a network hop with timeouts and failure handling to design (Lecture 7), and the `RecipeExtraction` contract kept in two places.
 
 </details>
@@ -1072,11 +1107,17 @@ Optional, after your core tests pass:
   ```
 
   Then write five claims about your own agent, each labelled **observed** (you can point at the line in this output) or **inferred** (reasoned, not seen). Example: "The model sees the class docstring as the description of `final_result`" is observed; "a real provider sends the same schema" is inferred. Done when all five labels are defensible.
+
+<details markdown="1">
+<summary>More options: compare models, check grounding or explore Mastra</summary>
+
 - **Compare a local model with `TestModel`:** record latency, model requests and retries for three of your inputs; keep the table for Lecture 9.
 - **Grounding:** add a small catalogue tool and instruct the agent to say "not found" rather than invent. Try a missing item.
-- **See another framework:** the [Mastra comparison](../guides/agent-driven-development.md#other-agent-frameworks-optional) (open its collapsed block) shows the same loop in a TypeScript framework. Read it after your Python version works.
+- **See another framework:** the Mastra comparison in [Agent-driven development](../guides/optional-depth.md#agent-driven-development) (open its collapsed block) shows the same loop in a TypeScript framework. Read it after your Python version works.
 
 > **Simpler is enough:** none of these stretches is needed for EX3. The core tests, one validator that can fail, and an honest note about what offline tests do not prove are the target.
+
+</details>
 
 ## Common pitfalls
 
@@ -1092,6 +1133,9 @@ Optional, after your core tests pass:
 - **WSL2:** `VAR=value uv run …` is bash syntax; run it in Ubuntu, not PowerShell.
 
 ## Instructor notes
+
+<details markdown="1">
+<summary>Teaching plan, timing and exit ticket</summary>
 
 Suggested flow, with a minute budget (estimate):
 
@@ -1113,6 +1157,8 @@ Suggested flow, with a minute budget (estimate):
 
 Emphasize: the model proposes, your code validates; tests never need a key; the agent is a service, not a library inside the backend. The real-model run stays optional.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [Unit testing with TestModel and FunctionModel](https://pydantic.dev/docs/ai/guides/testing/). Read it with two questions: (1) which of your tests would still pass if the model were replaced by a much worse one, and why is that the point? (2) where does the guide put the `ALLOW_MODEL_REQUESTS` safety net, and why there?
@@ -1123,7 +1169,7 @@ Emphasize: the model proposes, your code validates; tests never need a key; the 
 - [Agents](https://pydantic.dev/docs/ai/core-concepts/agent/), [output](https://pydantic.dev/docs/ai/core-concepts/output/), [tools](https://pydantic.dev/docs/ai/tools-toolsets/tools/) and [dependencies](https://pydantic.dev/docs/ai/core-concepts/dependencies/)
 - [Models and providers](https://pydantic.dev/docs/ai/models/overview/) and [Ollama](https://pydantic.dev/docs/ai/models/ollama/)
 - [V1 to V2 migration map](https://pydantic.dev/docs/ai/overview/migration/)
-- [Visual inference engineering](../guides/inference-engineering.md): model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
+- [Visual inference engineering](../guides/optional-depth.md#inference-engineering): model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
 
 ---
 

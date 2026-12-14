@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="352" viewBox="0 0 640 352" role="img" aria-labelledby="t d">
+  <title id="t">Two tracks, one finish</title>
+  <desc id="d">Build, test and demo one product. In parallel, find upstream projects and open pull requests. Review may mean revising the same change and asking for review again. Only merged changes count. Finish with the product and evidence of at least three qualifying merges per student.</desc>
+  <rect width="640" height="352" fill="#ffffff"/>
+  <!-- A 480-unit grid keeps 24-unit labels at 14.4 px when the plate is 288 px wide. -->
+  <g transform="scale(1.33333333)" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" font-size="24" fill="#0f1e3a" stroke-width="2.5">
+    <g fill="none" stroke="#1d4e89" stroke-linejoin="round">
+      <path d="M10 11 L22 5 L34 11 V24 L22 30 L10 24 Z M10 11 L22 17 L34 11 M22 17 V30"/>
+      <path d="M14 110 V96 M31 110 V102 Q31 97 26 97 H22 M26 93 L22 97 L26 101"/>
+      <circle cx="14" cy="93" r="3"/>
+      <circle cx="14" cy="113" r="3"/>
+      <circle cx="31" cy="113" r="3"/>
+    </g>
+    <text x="46" y="26" font-weight="700">One product</text>
+    <g fill="#f7f5ef" stroke="#1d4e89" stroke-linejoin="round">
+      <path d="M15 38 H137 L152 60 L137 82 H15 Q9 82 9 76 V44 Q9 38 15 38 Z"/>
+      <path d="M172 38 H294 L309 60 L294 82 H172 Q166 82 166 76 V44 Q166 38 172 38 Z"/>
+      <rect x="323" y="38" width="148" height="44" rx="6"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="76" y="68">Build</text>
+      <text x="233" y="68">Test</text>
+      <text x="397" y="68">Demo</text>
+    </g>
+
+    <text x="46" y="114" font-weight="700">Upstream PRs</text>
+    <g fill="#f7f5ef" stroke-linejoin="round">
+      <path d="M15 128 H84 L99 150 L84 172 H15 Q9 172 9 166 V134 Q9 128 15 128 Z" stroke="#1d4e89"/>
+      <path d="M114 128 H191 L206 150 L191 172 H114 Q108 172 108 166 V134 Q108 128 114 128 Z" stroke="#7d4f0b"/>
+      <path d="M221 128 H320 L335 150 L320 172 H221 Q215 172 215 166 V134 Q215 128 221 128 Z" stroke="#7d4f0b"/>
+      <rect x="344" y="128" width="127" height="44" rx="6" stroke="#2a6a47"/>
+      <path d="M353 150 L360 157 L372 143" stroke="#2a6a47" stroke-width="3.5" fill="none"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="49" y="158">Find</text>
+      <text x="152" y="158">Open</text>
+      <text x="270" y="158">Review</text>
+      <text x="420" y="158" font-weight="700">Merged</text>
+      <path d="M318 173 V204 Q318 210 312 210 H228 Q222 210 222 204 V182" fill="none" stroke="#7d4f0b"/>
+      <path d="M216 187 L222 176 L228 187 Z" fill="#7d4f0b"/>
+      <text x="270" y="200">Revise</text>
+    </g>
+
+    <rect x="9" y="221" width="462" height="36" rx="6" fill="#f7f5ef"/>
+    <text x="240" y="247" text-anchor="middle"><tspan font-weight="700">Finish:</tspan> product + 3 merges per student</text>
+  </g>
+</svg>

@@ -2,25 +2,48 @@
 
 <!-- {% raw %} -->
 
-[Course home and deadlines](../README.md) · [Student setup](student-setup.md) · [Engineering foundations](engineering-foundations.md) · [Models and AI literacy](models-and-ai-literacy.md)
+[Course home](../README.md) · [Class-by-class path](#the-class-by-class-path) · [Student setup](student-setup.md)
 
-**One product, built in stages.** You enter with basic Python and leave with a reproducible three-service application, a bounded AI feature, tests, evaluation evidence, and accepted open-source contributions. This map helps you study; the README remains the authority for assignments, dates, and grading, and its [reading map](../README.md#reading-map) says which guides are required and which are optional depth.
+**Which track can't you finish on demand?**
 
-**You will be able to:** find each class's question, preparation and deadline in one row, tell what is required from what is your choice, and find the earliest failing checkpoint when you fall behind.
+<figure class="course-diagram course-diagram--first">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Product and open-source tracks">
+    <img src="../assets/diagrams/course-map.svg" alt="One product moves from build to demo while upstream pull requests move from discovery through review to merge." width="640" height="352">
+  </div>
+  <figcaption>Follow both tracks to their shared finish on the <a href="../assets/diagrams/course-map.svg">full-size course map</a>.</figcaption>
+</figure>
 
-**Predict first:** the course runs three tracks at once: your product, the assignments, and open source. Which track has the longest lead time, and what does that mean for week 1?
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+Build, test and demonstrate one product. In parallel, find 2–3 qualifying upstream candidates in Lecture 1. Open your first, second and third pull requests (PRs) by Lectures 3, 6 and 8. Follow up weekly: review can lead to revision and another review before a merge.
+
+Meetings 11–13 cover review, rehearsal and the final demonstration. Both tracks must finish: the complete product **and** evidence of at least three qualifying merges per student. See [Home for dates](../README.md#assignments-and-deadlines).
+
+</details>
+
+Your third pull request (PR) opens in week 8 and merges on time.
+
+**Predict first:** If you open it just minutes before the deadline instead, can you count on that third merge?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-**Open source.** Only *merged* PRs count, and maintainers decide when (or whether) to merge; reviews can take weeks. That is why the calendar asks for 2–3 checked candidates in week 1 and a first upstream PR by class 3. Product work you control; maintainers' timelines you do not.
+No. You choose when to open a PR, but upstream maintainers decide when or whether to merge it. Review can take weeks. An open PR, even an approved one, is not a merge.
 
 </details>
+
+Compare the open-source checkpoints in [rows 1 and 3](#the-class-by-class-path).
+
+**Explain after:** Without looking, why shortlist 2–3 projects in week 1, and what would prove that a contribution counted?
+
+**Required in week 1:** read this map, then use one row each week. You'll build on basic Python to deliver one reproducible three-service product with a bounded AI feature. Check [Home for deadlines](../README.md#assignments-and-deadlines) and [Assignments and rules](assignments-and-rules.md) for what to submit and how it's assessed.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
 
 - [The class-by-class path](#the-class-by-class-path)
+- [Calendar notes](#calendar-notes)
 - [Your minimum weekly route](#your-minimum-weekly-route)
 - [What is required and what is a choice](#what-is-required-and-what-is-a-choice)
 - [How to read a lecture](#how-to-read-a-lecture)
@@ -55,13 +78,13 @@
 | [12 — Rehearsal](../lectures/11-13-clinics-and-demos.md#meeting-12--demo-rehearsal-troubleshooting-and-evidence-review) | Can someone else repeat the demonstration? | Fresh-clone rehearsal, English-narrated video draft, failure recovery, checked contribution evidence | A fresh clone that starts from your README | evidence table reviewed |
 | [13 — Demonstration](../lectures/11-13-clinics-and-demos.md#meeting-13--final-demos-and-individual-technical-discussion) | Can you operate and explain the product you submit? | Live demo, English-narrated product video, individual answers, verified merged PRs | Your video link, rehearsed demo and evidence table | **EX3 and open-source evidence due** (Mon 11 Jan 2027, 23:59) |
 
-For every due date and open-source checkpoint, the README's [calendar](../README.md#calendar-and-13-meeting-schedule) and [deadlines](../README.md#assignments-and-deadlines) are the authority. Open a row's bridge section only when that lecture's prerequisite check fails. What to do before, during and after each class is in [Your minimum weekly route](#your-minimum-weekly-route).
+Use the [Home calendar](../README.md#calendar-and-13-meeting-schedule) for meeting dates and checkpoints. All [deadlines](../README.md#assignments-and-deadlines) are at 23:59 Israel time. Class 7's three-service flow is a learning milestone; [EX2](assignments-and-rules.md#ex2) covers the browser and backend, not AI. Open a row's bridge only if the prerequisite check fails.
 
 <figure class="course-diagram course-diagram--wide">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Semester tracks diagram, scroll horizontally">
     <img src="../assets/diagrams/home-semester-tracks.svg" alt="Thirteen Monday meetings with three lanes: the product's stages, the EX1, EX2 and EX3 deadlines, and the open-source checkpoints." width="960" height="466">
   </div>
-  <figcaption><strong>Three tracks run in parallel; the open-source one has the longest lead time.</strong> The README calendar is authoritative. <span class="screen-only">On a narrow screen, scroll the diagram sideways.</span> <a href="../assets/diagrams/home-semester-tracks.svg">Open the diagram at full size</a>.</figcaption>
+  <figcaption><strong>Match each product stage to its deadline and the open-source checkpoint alongside it.</strong> <span class="screen-only">On a narrow screen, scroll the diagram sideways.</span> <a href="../assets/diagrams/home-semester-tracks.svg">Open the diagram at full size</a>.</figcaption>
 </figure>
 
 <details markdown="1">
@@ -75,37 +98,46 @@ Thirteen Monday meetings, 19 October 2026 to 11 January 2027. Meetings 1–10 ar
 
 </details>
 
-The open-source track runs alongside every class: three qualifying **merged** PRs of your own by the README's deadline. A PR on your own product repository is practice and does not count.
+A PR on your own product repository is practice. Only [qualifying upstream merges](assignments-and-rules.md#open-source-contribution-rule-and-evidence) count.
+
+## Calendar notes
+
+Notes, checked against the [HIT academic calendar](https://www.hit.ac.il/students/calender/) on 16 October 2026:
+
+- HIT's term runs Sunday 18 October 2026 – Sunday 17 January 2027. Exams run 18 January – 19 February 2027, so Monday 18 January is not a class day.
+- No Monday in the term is closed. The election holiday (Tuesday 27 October) and HIT's Hanukkah holiday (Sunday 6 December) fall on other days, so class on Monday 7 December runs as normal.
+- HIT lists opening-event teaching breaks on 18–20 October, including 17:00–18:00, so the first meeting (Monday 19 October) starts at 18:00. Every other meeting starts at 16:00.
+- Israel clocks go back on Sunday 25 October: the 19 October meeting (18:00 Israel time) is 15:00 UTC, and from 26 October 16:00 Israel time is 14:00 UTC. From abroad, convert from Asia/Jerusalem time for each date.
 
 ## Your minimum weekly route
 
-The full PDF is a reference. For the coming class, follow **one row** of the [class-by-class table](#the-class-by-class-path) and these five steps:
+The PDF is a reference, not a weekly reading assignment. Use [one row](#the-class-by-class-path) and these five steps:
 
-1. Run the previous completion check. If it fails, use its repair link and bring one PARD blocker.
-2. Read the next lecture's Mission, run its prerequisite check, and write your answer to its "Predict first" question before opening the answer. Steps 1 and 2 are your preparation: about 10–30 minutes before class.
-3. During and after class, work through that lecture's core demo and lab in your product, one checkpoint at a time.
-4. Reproduce one controlled failure, restore the intended behavior, then run the completion check and explain it without an assistant.
-5. Commit the working checkpoint. Keep the open-source track moving and use [Submission evidence](submission-evidence.md) when an assignment is due. Open optional guides after the core checkpoint works, or when a specific question needs them.
+1. Run the previous completion check. If it fails, [repair the first broken checkpoint](#when-you-are-behind) and bring one PARD blocker.
+2. Read the next Mission, run the prerequisite check and write your prediction before revealing the answer.
+3. During and after class, follow the core demo and lab in your product, one checkpoint at a time.
+4. Trigger one controlled failure, restore the behavior, rerun the completion check and explain it without an assistant.
+5. Commit the working checkpoint. Follow up on upstream reviews weekly. Rehearse hand-ins with [Submission evidence](submission-evidence.md). Save extensions until the core check passes.
 
-**Not sure your basics are solid?** Take the [readiness check](engineering-foundations.md#readiness-check) before Lecture 1. Each check that fails links to a short repair section.
+**Planning estimates:** steps 1–2 take about 10–30 minutes before class. Before Lecture 1, allow about 1–3 hours plus downloads for [Setup Part A](student-setup.md#part-a-before-the-first-meeting) and try the [readiness check](engineering-foundations.md#readiness-check). Lab time is separate: see “At a glance” and record blockers. The [student pilot](submission-evidence.md#a-student-setup-pilot) checks actual workload; estimates are not guarantees.
 
-**Time estimates are planning aids, not measured guarantees.** First-time setup in [Student setup's Part A](student-setup.md#part-a-before-the-first-meeting) is the exception to step 2's estimate: about 1–3 hours plus downloads. Lab work is separate; use each lecture's “At a glance” estimate and record where you get stuck. The [student pilot](submission-evidence.md#a-student-setup-pilot) checks actual workload before anyone claims these estimates fit every laptop or learner.
-
-The modern engineering habits are part of the existing lecture work: explain the active process and Git revision in Lecture 1; separate model proposals from code-enforced authority in Lecture 6; measure failure and quality in Lecture 9; and verify the released revision in Lecture 10. A particular assistant, skill package, MCP server or inference runtime is never a substitute for those outcomes.
+No tool substitutes for explaining the running process and Git revision (Lecture 1), distinguishing what the model proposes from what code enforces (6), measuring failure and quality (9) or verifying the released revision (10).
 
 ## What is required and what is a choice
 
-| Area | Required (README is the authority) | Your choice |
-|---|---|---|
-| Stack | FastAPI, Pydantic, Pydantic AI, Docker; Docker Compose runs all three services | Editor and assistant (or none); React, Streamlit, or another web framework for the frontend |
-| Application services | A backend, a browser frontend (a CLI alone is not enough), and an independent AI service the backend calls over HTTP | Your domain, and what the AI service does (extraction, analysis, recommendations, or domain assistance) |
-| Persistence | Persistent data that only the backend touches | SQLite or PostgreSQL |
-| Evidence | Automated and failure tests, basic CI, a small AI evaluation dataset with results, a live demo, an English-narrated recorded demo, and a short runbook | Which model you use for real runs: a free local model is enough; no paid account is needed |
-| Open source | Three merged PRs of your own in official upstream repositories with more than 10,000 stars on the day you open each PR, evidenced by Mon 11 Jan 2027 | Which projects (the course publishes no list) and what you contribute |
-| Explanation | You individually explain your own product work and each of your contributions | Building individually or in a pair |
-| Infrastructure | — | Redis, Kubernetes, cloud hosting, JWT, Mastra, Airflow, RAG, and FactoryOps / multi-agent orchestration: optional exploration only |
+Use this table to choose tools. [Assignments and rules](assignments-and-rules.md#assignments-and-deadlines) is the authority for each hand-in.
 
-Use the assistant and model you can access; the outcomes stay the same. The [setup guide](student-setup.md) lists routes, including a manual one, and the [model guide](models-and-ai-literacy.md) explains how to compare them.
+| Area | Required by the rules | Your choice |
+|---|---|---|
+| Stack | FastAPI, Pydantic, Pydantic AI, Docker and Compose | Editor and assistant (or none) |
+| [Applications](assignments-and-rules.md#three-service-product-requirements) | Browser UI (not CLI alone) → backend → separate AI service over HTTP | Domain, AI task and web framework (React, Streamlit or another) |
+| Persistence | Only the backend accesses persistent data | SQLite or PostgreSQL |
+| Evidence | Automated and failure tests, basic CI, small AI evaluation dataset with results, live demo, English-narrated recording, short runbook | Model for real runs; a free local model suffices |
+| Open source | At least three qualifying merged PRs per student; official upstream must have more than 10,000 stars on the day each PR opens | Projects (no course list) and contributions |
+| Explanation | Individually explain your work and each contribution | Build alone or in a pair |
+| Infrastructure | No extras required | Redis, Kubernetes, cloud hosting, JWT, Mastra, Airflow, RAG, FactoryOps or multi-agent orchestration |
+
+[Student setup](student-setup.md) includes a manual route. [Models and AI literacy](models-and-ai-literacy.md) helps you compare tools. A particular assistant, skill package, MCP server or inference runtime is never a substitute for those outcomes.
 
 **Check yourself:** which one of these is required: (a) Streamlit for the frontend, (b) PostgreSQL as the database, (c) a paid model API, (d) three merged upstream PRs?
 
@@ -118,19 +150,15 @@ Use the assistant and model you can access; the outcomes stay the same. The [set
 
 ## How to read a lecture
 
-Lectures 1–10 open with an "At a glance" card (when the class meets, what you leave with, the time it takes and how you know you are done), then use the same sections in the same order. The main ones:
+In Lectures 1–10, try the opening prediction, then check “At a glance” for meeting times, workload and the result to demonstrate. Use the [weekly route](#your-minimum-weekly-route) to decide what to do next.
 
-1. **Before you start:** what you need from earlier classes, and a prerequisite check whose rows link to a repair.
-2. **Learning checkpoint and concepts:** predict one result before reading the implementation. Use the foundations guide when a term is unfamiliar.
-3. **Live demo:** follow the request path and explain each changed file. Recipe Box is a worked example; your own product has its own domain.
-4. **Hands-on lab:** make the behavior work in your product. Its first list sorts the steps: core today, before a later class or deadline (where there is one), and an optional extension. Run the intermediate checkpoints rather than pasting a whole lecture at once.
-5. **Break it on purpose:** create a controlled failure and identify the check that detects it. Restore the intended behavior afterwards.
-6. **Completion check and quiz:** demonstrate the behavior and explain why it works. Reveal answers after trying the questions.
-7. **Stretch goals:** explore after the core flow works. Optional infrastructure does not replace required behavior.
+- **Preparing:** “Before you start” links each prerequisite to a repair. Use “Learning checkpoint” and “Concepts” to check your reasoning and [Engineering foundations](engineering-foundations.md) for unfamiliar terms.
+- **Building:** in “Live demo”, follow one request through each changed file. Recipe Box is the example. In “Hands-on lab”, apply it to your own domain. The first list separates today's core, later work and optional extensions. Run intermediate checks rather than pasting everything at once.
+- **Verifying:** “Break it on purpose” shows which check detects a fault. After recovery, use “Completion check” and try the quiz before revealing answers. Stretch goals never replace required behavior.
 
-**The routine has a name.** Each lecture follows **Predict → Run → Investigate → Modify → Make**: you predict a result, run it, answer "Investigate" questions about why it behaved that way, change it in "Break it on purpose", and make it for your own product in the lab. Live-demo steps also carry five recurring labels, so you learn one procedure instead of ten recipes: *State the contract* · *Make the smallest change* · *Observe the real result* · *Break it and watch the check fail* · *Restore, verify, commit*.
+The pattern is **Predict → Run → Investigate → Modify → Make**. Compare your prediction to the run, answer “Investigate” questions about the cause, then change the behavior and build your version. Live demos reuse five labels: *State the contract* · *Make the smallest change* · *Observe the real result* · *Break it and watch the check fail* · *Restore, verify, commit*.
 
-Instructions identify the directory where a command runs. Code marked "excerpt," "append," or "the parts that change" updates earlier files; it is not always a complete replacement file. Keep a working Git checkpoint so you can inspect and reverse a mistaken edit.
+Run each command in the named directory. If a snippet says “excerpt”, “append” or “the parts that change”, don't replace the whole file. Keep a working Git checkpoint to inspect or undo edits.
 
 ## When you are behind
 
@@ -142,7 +170,7 @@ Find the earliest broken checkpoint. A frontend error may come from an unavailab
 4. Ask a person or assistant for a targeted explanation or repair.
 5. Restore the checkpoint before taking on a stretch goal.
 
-Climb the checkpoints from the bottom; the first one that fails is where to work:
+Start at rung 1. Work on the first check that fails:
 
 | Rung | Check | Passes when |
 |---|---|---|
@@ -180,22 +208,16 @@ These support the existing individual technical discussion. They apply whether c
 
 ## A repeatable study cycle
 
-The weekly route says what to finish; these habits around it help you remember what you learn.
+Add retrieval practice to the [weekly route](#your-minimum-weekly-route). With five spare minutes after step 2, try two quiz questions before revealing answers. Listen for what you missed. During the demo, name the process, file, boundary and state; compare the result to your prediction. Afterward, update changed run instructions.
 
-**Before class:** once your "Predict first" answer is written (step 2), and if you have five more minutes, try two of the lecture's quiz questions before opening their answers. Note your misses; they are what to listen for in class.
-
-**During class:** identify the relevant process, file, boundary, and state. Run a small step, inspect its result, and compare it with your prediction.
-
-**After class:** explain one failure without reading an assistant's answer, and update your product's run instructions when they change.
-
-Keep the required AI-use note short: tool, kind of help, and verification performed. Keep task/model settings and dated results with evaluations. Full prompt transcripts are not required.
+Keep the required AI-use note in your product README short: tools, help and verification. No prompt logs required. Keep task/model settings and dated results with evaluations.
 
 <details markdown="1">
 <summary>For difficult concepts, and why this cycle works</summary>
 
-For difficult concepts, use a worked example, predict a small variation, then solve a fresh variation with the answer hidden. Return to it after a delay and explain the mechanism aloud. Try this with the [training/runtime data map](models-and-ai-literacy.md#a-visual-data-lifecycle) and [inference latency experiment](local-inference.md#latency-experiment), then revisit them in Lectures 6 and 9.
+For difficult concepts, use a worked example, predict a small variation, then solve a fresh variation with the answer hidden. Return to it after a delay and explain the mechanism aloud. Try this with the [training/runtime data map](models-and-ai-literacy.md#a-visual-data-lifecycle) and [optional latency experiment](optional-depth.md#local-inference), then revisit them in Lectures 6 and 9.
 
-This routine draws on the IES guide's [worked-example, graphics and retrieval recommendations](https://ies.ed.gov/ncee/wwc/PracticeGuide/1) and CMU's [goal-directed practice and feedback principles](https://www.cmu.edu/teaching/principles/learning.html), reviewed 17 October 2026. The primary research is listed in [Further study](further-study.md#how-this-course-was-designed); this course has not run a study demonstrating a particular learning gain.
+This routine draws on the IES guide's [worked-example, graphics and retrieval recommendations](https://ies.ed.gov/ncee/wwc/PracticeGuide/1) and CMU's [goal-directed practice and feedback principles](https://www.cmu.edu/teaching/principles/learning.html), reviewed 17 October 2026. See [Teaching references](#teaching-references) for the primary research; this course has not run a study demonstrating a particular learning gain.
 
 </details>
 
@@ -213,15 +235,15 @@ Use a diagram to make a prediction, then follow the code and run the relevant ch
 | Before class 1: your laptop | [Where each command runs](student-setup.md#where-each-command-runs) | Which terminal runs `uv`, `git` and `docker`, and how does your browser reach the server? |
 | Class 1: Git | [Commits, branches, pull requests](../lectures/01-environment-git-docker-ai.md#git-and-github-commits-branches-pull-requests) | Where does a change live after you edit, stage, commit, and push it? |
 | Class 2: the API | [Status-code pipeline](../lectures/02-http-fastapi-pydantic.md#fastapi-type-hints-do-the-work) | At which stage does a failing request stop: routing, validation, or your handler? |
-| Class 3: durable state | [Database commit boundary](system-walkthrough.md#follow-the-commit-boundary) | What is still only a candidate, and what has been committed? |
+| Class 3: durable state | [Database commit boundary (optional)](optional-depth.md#system-walkthrough) | What is still only a candidate, and what has been committed? |
 | Classes 4–5: a usable UI | [Four request states](../lectures/05-frontend-reliability-testing.md#four-states-every-screen-needs) | Why are an empty response and a failed request different? |
 | Class 6: the runtime agent | [Model proposal, tool execution, output checks](../lectures/06-pydantic-ai-agents.md#an-agent-is-a-loop-around-a-model) | Which code executes a tool and which check accepts the output? |
 | Class 6: provider choice | [Application and model API boundaries](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) | Which contract stays yours when the selected provider changes? |
 | Classes 7–8: service boundaries | [Compose service map](../lectures/08-docker-compose.md#networking-where-is-localhost) | Which process sends each HTTP call, and which URL can it resolve? |
 | Class 9: usage and failure | [Token threshold counterexample](../lectures/09-failures-evals-costs.md#malformed-output-and-cost-limits) | Can already processed usage cross a configured threshold? |
 | Class 9: routing quality | [Whole-system evaluation gate](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) | Why does the cheaper candidate fail the predefined quality floor? |
-| Class 10 and clinics: delivery | [Factory lifecycle and evidence](software-factory-lab.md#the-instructors-airflow-factory) | Which revision was checked, and what delivery milestone was actually reached? |
-| Model foundations and optional inference | [Training/runtime data map](models-and-ai-literacy.md#a-visual-data-lifecycle) and [latency experiment](local-inference.md#latency-experiment) | What changes weights, what supplies context, and where does the request spend time? |
+| Class 10 and clinics: delivery | [Factory lifecycle and evidence (optional)](optional-depth.md#software-factory-lab) | Which revision was checked, and what delivery milestone was actually reached? |
+| Model foundations and optional inference | [Training/runtime data map](models-and-ai-literacy.md#a-visual-data-lifecycle) and [latency experiment](optional-depth.md#local-inference) | What changes weights, what supplies context, and where does the request spend time? |
 
 After tracing, run the lesson's completion check. No extra submission is required.
 
@@ -259,6 +281,8 @@ These are feedback criteria, not replacement marks. A student should be able to 
 
 </details>
 
+**Go deeper (optional):** After the core checkpoint, pick one [Systems reasoning clinic](optional-depth.md#systems-reasoning): test replay and outbox behavior with eight SQLite tests, count user failures, explore fan-out latency or audit repeated agent trials.
+
 ## Choose the smallest useful AI system
 
 Read the design table below after Lecture 6, when its terms have meaning. The required project keeps its bounded AI feature and three-service architecture; the table is design literacy for choosing *how much* AI a problem needs.
@@ -285,28 +309,17 @@ There are several valid designs. State the user problem first, then choose a mec
 | Repeated failures remain after fixing context/tools | Compare prompt optimization; consider training only with suitable data/resources | Separate development/check data, provenance, gains by slice, and operational cost |
 | Remote inference is unavailable or unsuitable | Offline fake for control tests; optionally a local model for quality experiments | Hardware fit, license, structured output/tool support and task quality—not just tokens/second |
 
-A framework packages choices; it does not decide the product contract. Learn the request/tool/state loop in [Lecture 6](../lectures/06-pydantic-ai-agents.md), compare [agent frameworks and harnesses](agent-driven-development.md), then measure one change in [Lecture 9's evaluation clinic](../lectures/09-failures-evals-costs.md#evaluation-clinic-audit-the-score). Do not introduce an orchestrator, vector database, queue, Kubernetes cluster, or second model merely to fill a technology checklist.
+A framework packages choices; it does not decide the product contract. Learn the request/tool/state loop in [Lecture 6](../lectures/06-pydantic-ai-agents.md), compare [agent frameworks and harnesses](optional-depth.md#agent-driven-development), then measure one change in [Lecture 9's evaluation clinic](../lectures/09-failures-evals-costs.md#evaluation-clinic-audit-the-score). Do not introduce an orchestrator, vector database, queue, Kubernetes cluster, or second model merely to fill a technology checklist.
 
 </details>
 
-**Optional:** [Visual inference engineering](inference-engineering.md) explains the main optimization methods with ten original diagrams, worked examples and predict-then-reveal exercises. Use it alongside Lectures 6–10.
-
-For a deeper optional clinic after the core checkpoint, use [Systems reasoning](systems-reasoning.md): prove replay/outbox behavior with eight SQLite tests, count user-facing failures, explore fan-out latency assumptions, and audit repeated agent trials. Pick one clinic; it adds no assessment or platform requirement.
-
 ### Where API and model decisions enter the course
 
-Follow this sequence inside the existing lectures. The linked guide is a reference; its hosted/GPU experiments stay optional. These short discussions replace a general tour of provider names, not the core labs or completion checks.
+Start with [OpenAPI in Lecture 2](../lectures/02-http-fastapi-pydantic.md#openapi-describes-this-api-openai-is-a-different-name). In Lecture 6, [trace the adapter](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) and [choose code, classifier or model](../lectures/06-pydantic-ai-agents.md#code-a-quick-decision-or-deeper-reasoning). Check [which contract changed](../lectures/07-third-service-contracts.md#two-contracts-two-kinds-of-compatibility) in Lecture 7 and [evaluate the whole route](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) in Lecture 9.
 
-| When | Question to answer | Small piece of evidence |
-|---|---|---|
-| [Lecture 2](../lectures/02-http-fastapi-pydantic.md#openapi-describes-this-api-openai-is-a-different-name) | What does OpenAPI describe? | Locate one operation's request/response declaration and its running validation code; about 2 min |
-| [Lecture 6](../lectures/06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters) | Where do OpenAI, Claude and a local model fit? | Trace one configured adapter through the API-boundary diagram |
-| [Lecture 6 design exercise](../lectures/06-pydantic-ai-agents.md#code-a-quick-decision-or-deeper-reasoning) | Should code, a classifier or a general model handle this? | Explain four choices with one failure each; about 3 min |
-| [Lecture 7](../lectures/07-third-service-contracts.md#two-contracts-two-kinds-of-compatibility) | Which contract changed? | Separate a consumer-breaking schema change from a model behavior change; about 3 min |
-| [Lectures 6 and 8](local-inference.md#place-local-serving-behind-the-adapter-boundary) | Which process does this model URL reach? | Trace the endpoint from the calling process/container; no GPU experiment required |
-| [Lecture 9](../lectures/09-failures-evals-costs.md#evaluate-the-entire-routed-system) | Is the mixed system actually better? | Audit the hypothetical quality/cost tradeoff, then define the evidence your own comparison needs; about 5 min |
+For timings, evidence and the local model URL example, see [Model APIs and decisions (optional)](optional-depth.md#model-apis-and-decisions) → “Follow your class”.
 
-After these checkpoints, choose at most one optional experiment from [Model APIs and decisions](model-apis-and-decisions.md#read-this-guide-by-class): inspect an API example, run the seven-test offline policy lab, or plan a real-model comparison if access permits. Do not install every listed provider or runtime.
+After the core checks, choose at most one experiment: inspect an API example, run the seven-test offline policy lab or plan a real-model comparison if access permits. Hosted requests and GPU experiments are optional. Don't install every provider or runtime.
 
 ## Verified reference checkpoints
 
@@ -335,13 +348,15 @@ The first run downloads the pinned Python dependencies. Expected: ten API tests,
 
 </details>
 
+**Go deeper (optional):** The calculator's tests check arithmetic, not real model speed. With Lectures 6–10, use the ten diagrams and worked examples in [Visual inference engineering](optional-depth.md#inference-engineering) to pick an optimization and a measurement.
+
 ## Teaching references
 
-The research behind this course's routines, the MIT and Stanford course sites that inspired some activities, and how their AI policies differ from ours now live in [Further study and how this course was designed](further-study.md). This course is not affiliated with MIT or Stanford, and those syllabi do not change its prerequisites, assignments, calendar, or assessment.
+[Further study (optional)](optional-depth.md#further-study) links the research behind these routines and compares AI policies at MIT and Stanford, whose courses inspired some activities. This course is not affiliated with MIT or Stanford, and those syllabi do not change its prerequisites, assignments, calendar, or assessment.
 
 ## Turn a conference idea into evidence
 
-The routine for turning a conference talk or practitioner claim into one small, checkable experiment now lives in [Further study](further-study.md#turn-a-conference-idea-into-evidence); it is optional and only for after the core product works.
+Once the core product works, pick one claim from a talk. Use [Further study (optional)](optional-depth.md#further-study) to turn it into one small, checkable experiment.
 
 ## Instructor pacing and readiness review
 

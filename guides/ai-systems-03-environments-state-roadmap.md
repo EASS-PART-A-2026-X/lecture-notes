@@ -2,7 +2,49 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Part 2 · RL and rollouts](ai-systems-02-rl-and-rollouts.md) · [Agent sandboxes](agent-sandboxes.md) · [Systems reasoning](systems-reasoning.md) · [Further study](further-study.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Rewind lab](#sim-aisys-state)
+
+*Optional · not graded* — **Does rewind undo a notification?**
+
+<figure class="lesson-trace">
+  <figcaption>One sandbox run</figcaption>
+  <ol>
+    <li>An agent edits a local file.</li>
+    <li>It sends a webhook to Slack.</li>
+    <li>You restore the sandbox disk.</li>
+  </ol>
+</figure>
+
+Before the restore, you see the edit in `app.py` and the message in Slack.
+
+**Predict first:** Restore only the disk to its starting snapshot. What do you see in each place now?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+`app.py` reverts. The message stays because Slack stores it outside the snapshot. Disk rewind cannot undo emails, payments or remote database writes either. As in the SQLite outbox lab in [Systems reasoning](systems-reasoning.md), external effects need idempotency keys, mocked test endpoints, or compensation.
+
+</details>
+
+> **Optional; not graded:** This final bonus lesson sits outside the EASS Class X syllabus and adds zero deadlines or hardware requirements. It completes the knowledge graph—connecting sandboxes, trusted graders, unified state, reliability, and a practical build roadmap.
+
+<details markdown="1" class="lecture-toc">
+<summary>On this page</summary>
+
+- [Stages 11–12: four fleets and fast sandboxes](#stages-1112-four-fleets-and-fast-sandboxes)
+- [Complete sandbox architecture: from silicon to product](#complete-sandbox-architecture-from-silicon-to-product)
+- [Case study: TimeTravelContainer and OpenShell](#case-study-timetravelcontainer-and-openshell)
+- [Stage 8: task factory and independent verifiers](#stage-8-task-factory-and-independent-verifiers)
+- [The Rewind Wall: unified state and cross-model K_t](#the-rewind-wall-unified-state-and-cross-model-k_t)
+- [Versioned trajectory contract, recovery, and tracing](#versioned-trajectory-contract-recovery-and-tracing)
+- [Practical roadmap, experiments, and open challenges](#practical-roadmap-experiments-and-open-challenges)
+- [Python 3.14 lab: trajectory contract and multi-hop gate](#python-314-lab-trajectory-contract-and-multi-hop-gate)
+- [Quick quiz](#quick-quiz)
+- [One-page math cheat sheet (all 10 equations)](#one-page-math-cheat-sheet-all-10-equations)
+- [Finish line: trace a full AI system end to end](#finish-line-trace-a-full-ai-system-end-to-end)
+- [Curated bibliography and sources](#curated-bibliography-and-sources)
+
+</details>
 
 <nav class="aisys-hero" aria-label="AI Systems 3-part series">
   <div class="aisys-hero-eyebrow">
@@ -16,18 +58,7 @@
   </ol>
 </nav>
 
-> **Optional; not graded:** This final bonus lesson sits outside the EASS Class X syllabus and adds zero deadlines or hardware requirements. It completes the knowledge graph—connecting sandboxes, trusted graders, unified state, reliability, and a practical build roadmap.
-
 **You will be able to:** separate the 4+1 machine pools, explain what a filesystem snapshot *can* and *cannot* rewind ("The Rewind Wall"), keep hidden tests outside the agent's write scope, apply the Versioned Trajectory data contract in Python 3.14, and navigate the 4-milestone build roadmap and primary literature.
-
-**Predict first:** An agent inside a sandbox edits `app.py` and sends an HTTP webhook to Slack. You then rewind the sandbox disk snapshot back to `t = 0`. Did the Slack message disappear?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-**No!** Rewinding a local filesystem snapshot restores files inside the sandbox, not emails, Slack messages, payments, or remote database rows. Just like the SQLite outbox lab in [Systems reasoning](systems-reasoning.md), external effects need idempotency keys, mocked test endpoints, or compensation.
-
-</details>
 
 <details markdown="1">
 <summary>Terms used on this page (plain English)</summary>
@@ -57,24 +88,6 @@
 - **Reward hacking, flakiness, exfiltration, fault injection, multi-tenant, &amp; compounding:** *reward hacking* is gaming a weak grader; *flakiness* is nondeterministic test failure; *exfiltration* is stealing secrets out of a sandbox; *fault injection* deliberately triggers crashes during testing; *multi-tenant* keeps separate *tenant* users isolated on shared hardware; *compounding* means small per-hop errors multiplying over chained steps (`0.969^k`).
 - **Ordered tuple (`S_t = (...)`) &amp; Greek letters (`λ`, `τ`, `θ_v`, `ρ_t`, `σ_r`, `π`):** a *tuple* is a fixed, ordered bundle of snapshot fields; `λ` denotes rate/speed (tasks per minute), `τ` is a safety ceiling, `θ_v` is weight version `v`, `π` is token probability, `ρ_t` is `π_new / π_old`, and `σ_r` is score spread across tries.
 - **Reading formulas (`Σ`, `ln`, `√`, `ε`, `10^k`, `O(...)`, `||·||_F`):** `Σ` sums all terms, `−ln(p)` scores surprise (`0` when `100%` confident, bigger when surprised), `√` takes the square root, `ε` (`1e-8`) prevents divide-by-zero, `10^k` writes big numbers (`10^6 = 1,000,000`), `O(...)` describes scaling as prompt length `T` grows, and `||·||_F` sums matrix alignment gaps across all entries.
-
-</details>
-
-<details markdown="1" class="lecture-toc">
-<summary>On this page</summary>
-
-- [Stages 11–12: four fleets and fast sandboxes](#stages-1112-four-fleets-and-fast-sandboxes)
-- [Complete sandbox architecture: from silicon to product](#complete-sandbox-architecture-from-silicon-to-product)
-- [Case study: TimeTravelContainer and OpenShell](#case-study-timetravelcontainer-and-openshell)
-- [Stage 8: task factory and independent verifiers](#stage-8-task-factory-and-independent-verifiers)
-- [The Rewind Wall: unified state and cross-model K_t](#the-rewind-wall-unified-state-and-cross-model-k_t)
-- [Versioned trajectory contract, recovery, and tracing](#versioned-trajectory-contract-recovery-and-tracing)
-- [Practical roadmap, experiments, and open challenges](#practical-roadmap-experiments-and-open-challenges)
-- [Python 3.14 lab: trajectory contract and multi-hop gate](#python-314-lab-trajectory-contract-and-multi-hop-gate)
-- [Quick quiz](#quick-quiz)
-- [One-page math cheat sheet (all 10 equations)](#one-page-math-cheat-sheet-all-10-equations)
-- [Finish line: trace a full AI system end to end](#finish-line-trace-a-full-ai-system-end-to-end)
-- [Curated bibliography and sources](#curated-bibliography-and-sources)
 
 </details>
 
@@ -365,6 +378,8 @@ When two different models collaborate on one task, `K_t` is no longer locked to 
 
 </div>
 </div>
+
+**Explain after:** If the agent repeats the run after a restore, which action needs separate protection against duplicates? Explain why, and name a check at the receiver that would catch a second delivery.
 
 ## Versioned trajectory contract, recovery, and tracing
 
@@ -699,5 +714,7 @@ Checked **27 November 2026** (tracking parameters removed; primary links verifie
 - **Courses:** [Stanford CS336](https://stanford-cs336.github.io/), [Harvard CS2680](https://cs2680.seas.harvard.edu/), [GPU MODE](https://github.com/gpu-mode/lectures).
 - **Core papers:** [Attention Is All You Need](https://arxiv.org/abs/1706.03762), [Megatron-LM](https://arxiv.org/abs/1909.08053), [ZeRO](https://arxiv.org/abs/1910.02054), [Chinchilla](https://arxiv.org/abs/2203.15556), [DeepSeek-V3](https://arxiv.org/abs/2412.19437), [Native Sparse Attention](https://arxiv.org/abs/2502.11089), [DeepSeek-V3.2](https://arxiv.org/abs/2512.02556), [DeepSeek Engram](https://arxiv.org/abs/2601.07372), [Kimi k1.5](https://arxiv.org/abs/2501.12599), [Kimi K2 &amp; MuonClip](https://arxiv.org/abs/2507.20534), [Kimi Linear](https://arxiv.org/abs/2510.26692), [Kimi K2.5](https://arxiv.org/abs/2602.02276), [Orca](https://www.usenix.org/conference/osdi22/presentation/yu), [FlashAttention](https://arxiv.org/abs/2205.14135), [PagedAttention](https://arxiv.org/abs/2309.06180), [DistServe](https://arxiv.org/abs/2401.09670), [Mooncake](https://arxiv.org/abs/2407.00079), [PPO](https://arxiv.org/abs/1707.06347), [IMPALA](https://arxiv.org/abs/1802.01561), [DPO](https://arxiv.org/abs/2305.18290), [DeepSeek-R1](https://arxiv.org/abs/2501.12948), [HybridFlow](https://arxiv.org/abs/2409.19256), [AReaL](https://arxiv.org/abs/2505.24298), [Stanford Plato's Key](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key), [Speculative Encoding (code)](https://github.com/b10-tv/speculative-encoding), and [Speculative Encoding checkpoint](https://huggingface.co/RampPublic/speculative-encoding).
 - **Core repositories:** [TorchTitan](https://github.com/pytorch/torchtitan), [Megatron-LM](https://github.com/NVIDIA/Megatron-LM), [Triton](https://github.com/triton-lang/triton), [FlashMLA](https://github.com/deepseek-ai/FlashMLA), [DeepEP](https://github.com/deepseek-ai/DeepEP), [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [DualPipe](https://github.com/deepseek-ai/DualPipe), [3FS](https://github.com/deepseek-ai/3FS), [Engram](https://github.com/deepseek-ai/Engram), [Kimi Linear](https://github.com/MoonshotAI/Kimi-Linear), [Kimi K2.5](https://github.com/MoonshotAI/Kimi-K2.5), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [AReaL](https://github.com/areal-project/AReaL), [verl](https://github.com/verl-project/verl), [Prime-RL](https://github.com/PrimeIntellect-ai/prime-rl), [Harbor](https://github.com/harbor-framework/harbor), and [OpenEnv](https://github.com/openenv/OpenEnv).
+
+Revisit [Part 2](ai-systems-02-rl-and-rollouts.md) for rollout decisions or browse [Further study](further-study.md) for courses and papers.
 
 <!-- {% endraw %} -->

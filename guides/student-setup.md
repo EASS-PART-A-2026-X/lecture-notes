@@ -2,12 +2,34 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Models and AI literacy](models-and-ai-literacy.md) · [Lecture 1](../lectures/01-environment-git-docker-ai.md)
+[Course home](../README.md) · [Learning map](learning-map.md) · [Lecture 1](../lectures/01-environment-git-docker-ai.md)
+
+**Which program answers the browser?**
+
+<figure class="lesson-trace">
+  <figcaption>One request on Windows</figcaption>
+  <ol>
+    <li>A Windows tab requests the API docs.</li>
+    <li>WSL forwards the request to Ubuntu.</li>
+    <li>The development server replies.</li>
+  </ol>
+</figure>
+
+In Lecture 1, `uv run fastapi dev` runs in Ubuntu. Your Windows browser opens `http://localhost:8000/docs`.
+
+**Predict first:** Stop only that server. Can the tab fetch a fresh copy of the docs?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. The browser displays the docs; it does not serve the API. Ubuntu runs separately inside Windows Subsystem for Linux (WSL 2). By default WSL forwards `localhost` ports from Linux to Windows, but the FastAPI server in Ubuntu must be listening. A server started from PowerShell would use a different Python and different files, even on the same port.
+
+</details>
 
 > **At a glance**
 >
-> - **Part A:** tools and accounts, *before* the first meeting on Monday 19 October 2026, 18:00 Israel time. Allow 1–3 hours plus download time (estimate), and finish by **Sunday 18 October in the evening**.
-> - **Part B:** your repository, a practice pull request, `/health`, and a first assistant task, *at the end of Lecture 1*, after the live demo shows each step. Do not try Part B alone the night before.
+> - **Part A:** [tools and accounts](#part-a-before-the-first-meeting), *before* the first meeting on Monday 19 October 2026, 18:00 Israel time. Allow 1–3 hours plus download time (estimate), and finish by **Sunday 18 October in the evening**.
+> - **Part B:** [your repository](#part-b-at-the-end-of-lecture-1), a practice pull request, `/health`, and a first task by hand or with an assistant. Do this *at the end of Lecture 1*, after the live demo shows each step. Check [permissions](#permissions-privacy-and-cost) before using an assistant. Do not try Part B alone the night before.
 > - **You need:** your own **free GitHub account with a verified email** for repositories, pull requests, and course submissions. An existing personal account is fine; follow [Connect Git and GitHub](#connect-git-and-github).
 > - **Not required:** a paid AI subscription, a model API key, a GPU, a particular editor, a paid GitHub plan, or GitHub Education approval.
 > - **Project home (required):** your course product repository belongs to **[EASS-PART-A-2026-X](https://github.com/EASS-PART-A-2026-X)**, the same organization as the course material. Your personal account identifies your contributions; the organization owns the project repository ([Join the course organization](#join-the-course-organization)).
@@ -28,15 +50,6 @@
 ## Where each command runs
 
 Read this before you install anything (about 3 minutes). Most first-week failures are a correct command typed in the wrong place: PowerShell instead of Ubuntu, a Windows folder instead of a Linux one, or a browser address that reaches a different process from the one you just started.
-
-**Predict first:** on Windows, you start `uv run fastapi dev` in Ubuntu, then open `http://localhost:8000/docs` in your Windows browser. Which program answers the browser, and why can a Windows program reach it?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-The FastAPI development server running **inside Ubuntu (WSL 2)** answers. Ubuntu is a separate Linux environment, but by default WSL forwards `localhost` ports from Linux to Windows, so the Windows browser reaches the server in Ubuntu. If you had started a server from PowerShell instead, it would be a different Python with different files, even with the same port number.
-
-</details>
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Where each command runs, scroll horizontally">
@@ -68,7 +81,7 @@ The arrows between them:
 
 </details>
 
-**Optional:** your editor's terminal is sufficient. On macOS, [cmux](https://cmux.com/docs) can organize terminals into labelled workspaces and panes. Keep a service's running process visible in one pane and run tests in another; check `pwd` and the Git branch before each command. A terminal layout does not isolate an agent or preserve every running process after a restart. Use the course's [sandbox guidance](agent-sandboxes.md) for isolation. Windows students continue to run course commands in Ubuntu/WSL 2.
+**Optional:** your editor's terminal is sufficient. On macOS, [cmux](https://cmux.com/docs) can organize terminals into labelled workspaces and panes. Keep a service's running process visible in one pane and run tests in another; check `pwd` and the Git branch before each command. A terminal layout does not [isolate an agent](#permissions-privacy-and-cost) or preserve every running process after a restart. Windows students continue to run course commands in Ubuntu/WSL 2.
 
 Four rules follow from the picture:
 
@@ -101,6 +114,8 @@ Docker Desktop is free for personal and education use; its licence requires a pa
 
 ### Choose a simple route
 
+Choose now; save the first task for Part B. Before using any assistant, check [permissions, privacy, and cost](#permissions-privacy-and-cost).
+
 | Your situation | Start with | Free path? (checked 17 October 2026) |
 |---|---|---|
 | You want a familiar editor | VS Code with the Python extension; optionally add GitHub Copilot or the Codex extension | Yes. VS Code is free. Copilot Free and ChatGPT Free (which includes Codex) have usage limits. Copilot Student is free after GitHub verifies you. |
@@ -111,7 +126,7 @@ Docker Desktop is free for personal and education use; its licence requires a pa
 
 > **Note:** if you are unsure, do this. Install VS Code with the Python extension (plus the WSL extension on Windows). Start with the manual route or GitHub Copilot Free. Apply for GitHub Education now, and switch to Copilot Student if and when it is approved. You can change tools later; the expected product behavior and assessment stay the same.
 
-Five different things are often called "the AI". They can be different companies and different accounts, and signing in to one does not sign you in to the others:
+Five different things are often called "the AI". They can involve different companies and accounts. Signing in to one does not sign you in to the others. See [Models and AI literacy](models-and-ai-literacy.md) for how to tell them apart.
 
 | Layer | What it is | Examples | Signing in here does **not** give you |
 |---|---|---|---|
@@ -228,7 +243,7 @@ Git stores history on your laptop; GitHub hosts repositories; `gh` operates GitH
 
 > **Checkpoint:** `gh auth status` prints `✓ Logged in to github.com account <your-username>` and `Git operations protocol: https`, and `git config --global user.email` prints your noreply address.
 
-For education benefits, GitHub's [student activation guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-students) separates student verification from activating Copilot Student. Approval may take time; use another route while you wait. A payment page is never a course requirement. If you use a private product repository, arrange grader access through the instructor's submission instructions, and never grant an assistant broad access to unrelated repositories.
+For education benefits, GitHub's [student activation guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-students) separates student verification from activating Copilot Student. Approval may take time; use another route while you wait. A payment page is never a course requirement. If you use a private product repository, arrange grader access through the instructor's submission instructions, and never grant an assistant [broad access](#permissions-privacy-and-cost) to unrelated repositories.
 
 ### Join the course organization
 
@@ -241,47 +256,49 @@ Keep course product code in its own repository, separate from `lecture-notes`. Y
 
 ### Choose and configure one assistant
 
-Documentation checked **17 October 2026**. Features, model access, eligibility, and quotas vary by account and change often. Use official installers and your own account. These are setup routes, not promises of unlimited free use. Open only the route you chose.
+Read [permissions, privacy, and cost](#permissions-privacy-and-cost) first. Use official installers and your own account. Open only your chosen route; the first task waits until Part B.
+
+Documentation checked **17 October 2026**. Features, model access, eligibility, and quotas vary by account and change often. These are setup routes, not promises of unlimited free use.
 
 <details markdown="1">
 <summary>Cursor</summary>
 
-Follow the [Cursor quickstart](https://cursor.com/docs/get-started/quickstart): install, sign in, and open your product folder. Begin by asking it to explain the entry point. Inspect proposed edits in the diff and run the checks in the integrated terminal. Review [Privacy Mode and data handling](https://cursor.com/data-use) before supplying code. Cursor's [pricing page](https://cursor.com/pricing) lists a Free plan with limited agent and chat requests; check your account's current plan rather than assuming student access or every model is included.
+Follow the [Cursor quickstart](https://cursor.com/docs/get-started/quickstart): install, sign in, and open [only your product folder](#permissions-privacy-and-cost). In Part B, ask it to explain the entry point. Inspect proposed edits in the diff and run the checks in the integrated terminal. Review [Privacy Mode and data handling](https://cursor.com/data-use) before supplying code. Cursor's [pricing page](https://cursor.com/pricing) lists a Free plan with limited agent and chat requests; check your account's current plan rather than assuming student access or every model is included.
 
 </details>
 
 <details markdown="1">
 <summary>GitHub Copilot in VS Code</summary>
 
-Install VS Code and its Python extension, then follow GitHub's [Copilot extension setup](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/set-up-copilot/install-copilot-extension). Sign in to the GitHub account whose plan you intend to use. Start with an explanation in chat, and tell inline completion apart from a mode that edits files or runs commands. Review every change yourself. On the [Free and Student plans](https://docs.github.com/en/copilot/get-started/plans), models are chosen by automatic model selection, so a missing manual model picker does not mean your setup failed.
+Install VS Code and its Python extension, then follow GitHub's [Copilot extension setup](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/set-up-copilot/install-copilot-extension). Check [account and permissions](#permissions-privacy-and-cost) and sign in to the GitHub account whose plan you intend to use. In Part B, start with an explanation in chat, and tell inline completion apart from a mode that edits files or runs commands. Review every change yourself. On the [Free and Student plans](https://docs.github.com/en/copilot/get-started/plans), models are chosen by automatic model selection, so a missing manual model picker does not mean your setup failed.
 
 </details>
 
 <details markdown="1">
 <summary>Codex</summary>
 
-Use the official [Codex IDE extension](https://learn.chatgpt.com/docs/codex/ide) in VS Code or a supported compatible editor, or install the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli). OpenAI's [pricing page](https://learn.chatgpt.com/docs/pricing) lists Codex as included in ChatGPT Free and Go, with usage limits. Open your product folder and choose "Sign in with ChatGPT"; for the CLI, run `codex` from that folder. Inspect the workspace and permissions before your first edit. Start with an explanation, then one scoped change. Account sign-in and API-key access are different routes; API billing is not required for this course.
+Use the official [Codex IDE extension](https://learn.chatgpt.com/docs/codex/ide) in VS Code or a supported compatible editor, or install the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli). OpenAI's [pricing page](https://learn.chatgpt.com/docs/pricing) lists Codex as included in ChatGPT Free and Go, with usage limits. Check the [workspace and permissions](#permissions-privacy-and-cost) before launch. Open your product folder and choose "Sign in with ChatGPT"; for the CLI, run `codex` from that folder. In Part B, start with an explanation, then one scoped change. Account sign-in and API-key access are different routes; API billing is not required for this course.
 
 </details>
 
 <details markdown="1">
 <summary>ChatGPT and other browser chats</summary>
 
-Follow the [ChatGPT quickstart](https://learn.chatgpt.com/docs/quickstart), or use the official [Gemini](https://gemini.google.com/), [Claude](https://claude.ai/), or [Z.ai](https://chat.z.ai/) chat product available to you. Supply a small code excerpt, the file path, the exact error, and the behavior you want. In a plain chat without workspace tools, the assistant has only the context you paste and cannot verify your local test run. Apply the proposal locally and run the check. A chat subscription does not automatically grant API credits or another company's coding-tool subscription.
+Follow the [ChatGPT quickstart](https://learn.chatgpt.com/docs/quickstart), or use the official [Gemini](https://gemini.google.com/), [Claude](https://claude.ai/), or [Z.ai](https://chat.z.ai/) chat product available to you. Check [what you can share](#permissions-privacy-and-cost) before supplying a small code excerpt, the file path, the exact error, and the behavior you want. In a plain chat without workspace tools, the assistant has only the context you paste and cannot verify your local test run. Apply the proposal locally and run the check. A chat subscription does not automatically grant API credits or another company's coding-tool subscription.
 
 </details>
 
 <details markdown="1">
 <summary>Antigravity CLI (Google; replaced Gemini CLI for personal accounts)</summary>
 
-Since 18 June 2026, Gemini CLI no longer serves consumer accounts: individual users on the no-cost tier and Google AI Pro and Ultra subscribers were moved to Antigravity CLI ([Google's announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli), 19 May 2026). Gemini CLI remains for paid Gemini API keys and organization licences; the course requires neither. Antigravity's [plans page](https://antigravity.google/docs/plans/) gives accounts without a Google AI Pro or Ultra plan a quota refreshed weekly, and says every plan includes the CLI. Install it with Google's [getting-started guide](https://antigravity.google/docs/getting-started/); the command is `agy`, and `agy --version` checks the installation. On Windows, use the Linux installer inside Ubuntu: Google's page does not mention WSL, so confirm that `agy` starts in your product folder before relying on it. School-managed Google accounts can have different rules.
+Since 18 June 2026, Gemini CLI no longer serves consumer accounts: individual users on the no-cost tier and Google AI Pro and Ultra subscribers were moved to Antigravity CLI ([Google's announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli), 19 May 2026). Gemini CLI remains for paid Gemini API keys and organization licences; the course requires neither. Antigravity's [plans page](https://antigravity.google/docs/plans/) gives accounts without a Google AI Pro or Ultra plan a quota refreshed weekly, and says every plan includes the CLI. Install it with Google's [getting-started guide](https://antigravity.google/docs/getting-started/); the command is `agy`, and `agy --version` checks the installation. On Windows, use the Linux installer inside Ubuntu. Google's page does not mention WSL, so check [launch permissions](#permissions-privacy-and-cost) and confirm that `agy` starts in your product folder before relying on it. School-managed Google accounts can have different rules.
 
 </details>
 
 <details markdown="1">
 <summary>OpenCode and Z.ai</summary>
 
-OpenCode is a free, open-source client: you connect it to a model provider, and hosted models are not free just because the client is. Its [providers page](https://opencode.ai/docs/providers/) shows how to use a free local model through Ollama. Check whether you use [OpenCode V1](https://opencode.ai/docs/) or [V2](https://opencode.ai/v2/docs/): their default executable name is the same, while installation packages and permission configuration differ. Follow the matching documentation, open your project, connect a provider, and inspect the selected model before a task.
+OpenCode is a free, open-source client: you connect it to a model provider, and hosted models are not free just because the client is. Its [providers page](https://opencode.ai/docs/providers/) shows how to use a free local model through Ollama. Check whether you use [OpenCode V1](https://opencode.ai/docs/) or [V2](https://opencode.ai/v2/docs/): their default executable name is the same, while installation packages and permission configuration differ. Follow the matching documentation, check [permissions and cost](#permissions-privacy-and-cost), open your project, connect a provider, and inspect the selected model before a task.
 
 For GLM models, follow [Z.ai's OpenCode integration](https://docs.z.ai/devpack/tool/opencode). Its documented V1 route uses `opencode auth login`, the appropriate Z.ai provider, and `/models`; check compatibility before applying it to V2. Follow the [current key-management rules](https://docs.z.ai/devpack/notice/api-key-management): Standard keys and Coding Plan keys are billed differently, and a Standard key can incur API charges even when you have a Coding Plan. Do not buy a plan to complete a lab.
 
@@ -290,18 +307,29 @@ For GLM models, follow [Z.ai's OpenCode integration](https://docs.z.ai/devpack/t
 <details markdown="1">
 <summary>Claude Code and other assistants</summary>
 
-Claude Code's [quickstart](https://code.claude.com/docs/en/quickstart) requires a Claude Pro, Max, Team or Enterprise plan, a Claude Console account with prepaid API credits, or access through a supported cloud provider: **there is no free route**. If you already have access, open the product directory, begin with an explanation, inspect the permission mode, and review the diff of one small change. Other assistants are also fine: use the official setup, match the instructions to the version you installed, and do the same first task as everyone else (Part B).
+Claude Code's [quickstart](https://code.claude.com/docs/en/quickstart) requires a Claude Pro, Max, Team or Enterprise plan, a Claude Console account with prepaid API credits, or access through a supported cloud provider: **there is no free route**. If you already have access, check the [permission mode](#permissions-privacy-and-cost) before starting in the product directory. In Part B, begin with an explanation and review the diff of one small change. Other assistants are also fine: use the official setup, match the instructions to the version you installed, and do the same first task as everyone else (Part B).
 
 </details>
 
 ### Permissions, privacy, and cost
 
-- Start in your product folder with the narrowest useful access. Read approval prompts and commands before accepting them; keep control of pushing, publishing and deleting data.
-- Use synthetic examples. Do not upload credentials, grades, personal records, classmates' submissions, or private upstream code without permission.
+**Week 1 minimum:** before your first coding agent session, take two minutes to check these five things:
+
+1. **Folder.** Start the agent only in your product folder, never your home folder. Grant the narrowest useful access.
+2. **Approvals.** Keep the default approval mode. Never use full access or skip permissions (Codex's `--yolo` or `danger-full-access`, Claude Code's `bypassPermissions`). Read each command before approving it. Keep control of pushes, publishing and deletion.
+3. **Secrets.** Keep real secrets out of repository files, including ignored files, and out of the shell that launches the agent. Do not export API keys there. Week 1 needs none.
+4. **Changes.** Commit your work before each task. Afterwards inspect `git status`, `git diff` and `git diff --staged`. Check that only requested files and lines changed. Review untracked files separately: the diffs omit them. Remove unwanted new files by hand; `git restore <file>` discards unstaged edits to a tracked file.
+5. **Limits.** Check whether the tool enforces a sandbox or only asks for approval. A sandbox can restrict what a command can access. A prompt alone cannot: once approved, the command runs with your permissions.
+
+For any assistant, including browser chat:
+
+- Use synthetic examples. Never upload credentials. Do not upload grades, personal records, classmates' submissions, or private upstream code without permission.
 - Read the tool's data settings. A privacy option can affect training or retention while requests still leave your laptop. Running a client locally is different from running the model locally.
 - Keep keys out of source code, prompts, screenshots, and shared session links. Use the tool's documented credential storage; configure application secrets separately in the service that needs them.
-- Check the active account, selected model, allowance, and any overage setting. Stop at a quota message or billing prompt and switch to the manual route.
+- Check the active account, selected model, allowance, and any overage setting. At a quota message or billing prompt, stop. Take the manual route: follow the lecture examples by hand and run the same local checks.
 - Product tests use Pydantic AI's offline fake models (`TestModel`, `FunctionModel`), introduced in Lecture 6. They never need your editor's assistant to be signed in.
+
+**Go deeper (optional):** [Compare sandbox boundaries](optional-depth.md#agent-sandboxes).
 
 ### Ready-for-class checklist
 
@@ -326,9 +354,11 @@ In class, Lecture 1's [live demo](../lectures/01-environment-git-docker-ai.md#li
 2. A practice pull request on your own repository, merged. It never counts toward the three upstream PRs.
 3. From `backend/`, `uv run fastapi dev` starts the server, and in a second terminal `curl http://localhost:8000/health` prints `{"status":"ok"}`.
 
+**Explain after:** Without your notes, name the terminal and folder where you started the server and the command that verified its reply. Why wouldn't an already open browser tab prove it was still running?
+
 ### Do the same first task in any tool
 
-Ask your assistant to *explain* before you ever ask it to *edit*. Paste this prompt with your product folder open:
+Check [permissions, privacy, and cost](#permissions-privacy-and-cost) first. Ask your assistant to *explain* before you ask it to *edit*. On the manual route, compare with a classmate. Use this prompt with your product folder open:
 
 ```text
 Read backend/app/main.py. Explain how GET /health reaches health().
@@ -357,7 +387,7 @@ Red flags, in any tool:
 - It suggests `pip install …`, or `uvicorn main:app` from the wrong folder, instead of `uv run` from `backend/`.
 - It edits a file even though you wrote "Do not edit anything".
 
-Run the commands yourself. Then, if you want one small edit, give the assistant a short work order using the field names from the [one work-order template](agent-driven-development.md#one-work-order-template) (Outcome, Files, Non-goals, Verify with, Review focus), always on a throwaway branch:
+Run the commands yourself. Then, if you want one small edit, give the assistant a short work order (Outcome, Files, Non-goals, Verify with, Review focus), always on a throwaway branch:
 
 ```bash
 git switch -c try-assistant              # an experiment branch; main stays safe
@@ -384,7 +414,7 @@ It replaces your working copy of `README.md` with the last committed version, so
 
 </details>
 
-**Explain after:** which part of the assistant's answer did you verify yourself, and with which command? Write it as the first line of your product README's AI-use note.
+**Explain after:** Which part of the answer did you verify yourself, and with which command? Write it as the first line of your product README's [AI-use note](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility). If you used no assistant, say so (`Tools: none`).
 
 ### Optional: a five-line AGENTS.md
 
@@ -399,7 +429,9 @@ It replaces your working copy of `README.md` with the last committed version, so
 - Say which commands you did not run.
 ```
 
-> **Security:** `AGENTS.md` is guidance, not a permission boundary. An assistant can ignore it or misread it, and a file in a dependency or a pasted text can contain instructions too. Real limits come from the tool's permission settings and where it runs: read [Agent sandboxes: Week 1 minimum](agent-sandboxes.md#week-1-minimum) before your first agent session, and the [agent-driven engineering guide](agent-driven-development.md) for how instructions, tools and checks fit together.
+> **Security:** `AGENTS.md` is guidance, not a permission boundary. An assistant can ignore it or misread it, and a file in a dependency or a pasted text can contain instructions too. Real limits come from the tool's [permission settings and where it runs](#permissions-privacy-and-cost).
+
+**Go deeper (optional):** [Agent-driven engineering](optional-depth.md#agent-driven-development) connects the work-order template to instructions, tools and checks.
 
 ### Ready-for-Lecture-2 checklist
 

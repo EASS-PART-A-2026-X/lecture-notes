@@ -109,8 +109,8 @@
   --ed-i-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h7'/%3E%3C/svg%3E");
 }
 
-// Label: the name of a part (phase markers, figure numbers, pager directions, sidebar groups, card
-// and code-tab labels). Words in sentence case at a readable size: no capitals, no tracking, so
+// Label: the name of a part (phase markers, figure numbers, pager directions, card and code-tab
+// labels). Words in sentence case at a readable size: no capitals, no tracking, so
 // word shapes survive for readers working in a second language.
 @mixin ed-label($color: var(--ed-term)) {
   font-family: var(--ed-sans);
@@ -227,6 +227,7 @@ body {
     font-family: var(--ed-sans);
     color: var(--ed-ink);
     font-variant-numeric: lining-nums;
+    overflow-wrap: anywhere;
     text-wrap: balance;
   }
 
@@ -361,6 +362,21 @@ body {
   }
 }
 
+@container content (max-width: 30rem) {
+  .main-content {
+    h1 {
+      margin-bottom: 0.75rem;
+      font-size: var(--fs-28) !important;
+      line-height: 1.15 !important;
+    }
+
+    h2 {
+      margin-top: 1.75rem;
+      padding-top: 0.75rem;
+    }
+  }
+}
+
 @container content (min-width: 40rem) {
   .main-content {
     h1 {
@@ -386,8 +402,25 @@ a {
   color: var(--ed-link);
 }
 
+// Wrap long link text instead of clipping it in the theme's flex rows.
+.main-content main a:not([class]) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+// Old Home fragments now land on visible links to the corresponding rules or resources.
+.main-content main a[id] {
+  scroll-margin-block-start: 1rem;
+
+  &:target {
+    outline: 3px solid var(--ed-focus);
+    outline-offset: 2px;
+  }
+}
+
 // Links are always underlined (not colour alone); the line sits clear of descenders.
 .main-content a:not([class]),
+.breadcrumb-nav-list a,
 .nav-colophon a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -421,7 +454,7 @@ a {
 }
 
 // Inside scrolling or clipping panes an outer ring would be cut off, so draw it inside.
-.site-nav :focus-visible,
+.site-nav .nav-list-item :focus-visible,
 .site-title:focus-visible,
 .site-button:focus-visible,
 .search-input:focus-visible,
@@ -429,6 +462,11 @@ a {
 .search-result.active,
 .aux-nav .site-button:focus-visible {
   outline: 3px solid var(--ed-focus);
+  outline-offset: -3px;
+}
+
+.main-content .table-wrapper:focus-visible,
+.main-content .table-wrapper[tabindex] a:focus-visible {
   outline-offset: -3px;
 }
 
@@ -514,7 +552,7 @@ a.skip-to-main:active {
   }
 }
 
-.nav-list .nav-list-item {
+.site-nav .nav-list .nav-list-item {
   font-family: var(--ed-sans);
   font-size: var(--fs-16) !important;
 
@@ -522,17 +560,15 @@ a.skip-to-main:active {
     font-size: var(--fs-15) !important;
   }
 
-  .nav-list-link {
+  > .nav-list-link {
     display: flex;
     align-items: center;
-    color: var(--ed-text);
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+    padding-right: 1rem;
     line-height: 1.3 !important;
-
-    @include mq(md) {
-      min-height: 1.875rem;
-      padding-top: 0.2rem;
-      padding-bottom: 0.2rem;
-    }
+    overflow-wrap: anywhere;
+    color: var(--ed-text);
 
     &:hover {
       color: var(--ed-ink);
@@ -549,51 +585,45 @@ a.skip-to-main:active {
       box-shadow: inset 3px 0 0 var(--ed-current);
     }
   }
-}
 
-// Group labels from the page URLs, in CSS only (the sidebar stays one flat list for the theme
-// and the PDF builder). course.js keeps the current page's href, so its label stays too.
-.site-nav > .nav-list > .nav-list-item:is(
-    :has(> .nav-list-link[href$="/guides/student-setup.html"]),
-    :has(> .nav-list-link[href$="/guides/reference-card.html"]),
-    :has(> .nav-list-link[href$="/lectures/01-environment-git-docker-ai.html"]),
-    :has(> .nav-list-link[href$="/guides/agent-driven-development.html"]),
-    :has(> .nav-list-link[href$="/guides/ai-systems-01-model-and-serving.html"])
-  ) {
-  margin-top: 0.4rem;
-  border-top: 1px solid var(--ed-rule);
+  // The theme positions the button at the right edge, before the parent link in the DOM.
+  > .nav-list-expander {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.75rem;
+    color: var(--ed-link);
 
-  &::before {
-    @include ed-label(var(--ed-term));
-    display: block;
-    padding: 0.7rem 1rem 0.2rem;
-
-    @include mq(md) {
-      padding: 0.65rem 1rem 0.2rem 2rem;
+    &:hover {
+      color: var(--ed-ink);
+      background: var(--ed-paper-deep);
     }
+
+    + .nav-list-link {
+      padding-right: 3rem;
+      font-weight: 650;
+    }
+  }
+
+  // Leave expansion and the active ancestor to the theme.
+  > .nav-list {
+    padding-left: 0.75rem;
   }
 }
 
-.site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="/guides/student-setup.html"])::before {
-  content: "Start here";
+// Nested pages also get a breadcrumb. Keep the slash with its parent when the title wraps.
+.breadcrumb-nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: 0;
 }
 
-// Start here holds only the two required guides (README reading map); Reference opens with the
-// reference card, then submission evidence and the two bridge guides.
-.site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="/guides/reference-card.html"])::before {
-  content: "Reference";
-}
-
-.site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="/lectures/01-environment-git-docker-ai.html"])::before {
-  content: "Lectures";
-}
-
-.site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="/guides/agent-driven-development.html"])::before {
-  content: "Optional depth";
-}
-
-.site-nav > .nav-list > .nav-list-item:has(> .nav-list-link[href$="/guides/ai-systems-01-model-and-serving.html"])::before {
-  content: "Beyond EASS: AI systems";
+.breadcrumb-nav-list-item {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-14) !important;
+  overflow-wrap: anywhere;
 }
 
 .site-footer {
@@ -789,6 +819,7 @@ a.skip-to-main:active {
 
   a:not([class]) code {
     color: inherit;
+    overflow-wrap: anywhere;
   }
 
   kbd {
@@ -1071,6 +1102,53 @@ $ed-code-languages: (
 //     no column hides off-screen. The home calendar (table.schedule) keeps its own cards (8.8).
 //     Short code tokens (span.nobr, also from the plugin, in cells and disclosure summaries) never
 //     split at a hyphen or slash.
+
+@mixin ed-stacked-rows {
+  display: block;
+  min-width: 0;
+
+  // The header row stays for screen readers; each card repeats its names visibly.
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+}
+
+@mixin ed-card-labels {
+  td {
+    min-width: 0;
+    padding: 0.4rem 0 0;
+    text-align: start !important; // kramdown writes column alignment as an inline style
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+
+  td:first-child {
+    padding-top: 0;
+    font-size: var(--fs-16) !important;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--ed-ink);
+  }
+
+  td:not(:first-child)::before {
+    @include ed-label(var(--ed-term));
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.05rem;
+  }
+}
+
 @media screen {
   .main-content :is(td, summary) code .nobr {
     white-space: nowrap;
@@ -1081,25 +1159,9 @@ $ed-code-languages: (
       overflow: visible;
     }
 
-    .main-content table.stack:not(.schedule) {
-      display: block;
-      min-width: 0;
-
-      // The header row stays for screen readers; each card repeats its names visibly.
-      thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-
-      tbody,
-      tr,
-      td {
-        display: block;
-      }
+    .main-content table.stack:not(.schedule, .deadlines) {
+      @include ed-stacked-rows;
+      @include ed-card-labels;
 
       tr {
         padding: 0.8rem 0 0.85rem;
@@ -1108,29 +1170,6 @@ $ed-code-languages: (
 
       tbody tr:last-of-type {
         border-bottom: 0;
-      }
-
-      td {
-        min-width: 0;
-        padding: 0.4rem 0 0;
-        text-align: start !important; // kramdown writes column alignment as an inline style
-        overflow-wrap: anywhere;
-        border: 0;
-      }
-
-      td:first-child {
-        padding-top: 0;
-        font-size: var(--fs-16) !important;
-        font-weight: 650;
-        line-height: 1.4;
-        color: var(--ed-ink);
-      }
-
-      td:not(:first-child)::before {
-        @include ed-label(var(--ed-term));
-        content: attr(data-label);
-        display: block;
-        margin-bottom: 0.05rem;
       }
 
       // "Step | …" tables whose first cells are numbers: the card title reads "Step 1".
@@ -1316,6 +1355,62 @@ $ed-code-languages: (
 // 8.1 Callouts: <p class="callout callout--KIND"> or <blockquote class="callout callout--KIND">,
 //     whose first <strong class="callout-label"> is the label (real text, printed and announced).
 
+// Only the opening question gets display type. Without :has() it's still a bold paragraph.
+.main-content .page-nav + p:has(+ figure.lesson-trace, + figure.course-diagram--first) {
+  margin-bottom: 0.75rem;
+  font-family: var(--ed-sans);
+  font-size: var(--fs-20);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ed-ink);
+  break-after: avoid;
+
+  @container content (min-width: 40rem) {
+    font-size: var(--fs-22);
+  }
+}
+
+.main-content figure.lesson-trace {
+  max-width: var(--ed-measure);
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  font-family: var(--ed-sans);
+  font-size: var(--fs-15);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  background: var(--ed-paper);
+  border-left: 3px solid var(--ed-navy);
+
+  figcaption {
+    @include ed-label(var(--ed-ink));
+    margin-bottom: 0.5rem;
+    font-size: var(--fs-15);
+  }
+
+  ol {
+    @include ed-reset-list;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    list-style: decimal;
+
+    > li {
+      min-width: 0;
+      margin-inline-start: 1.5rem;
+
+      &::marker {
+        font-weight: 700;
+        color: var(--ed-ink);
+      }
+    }
+
+    @container content (min-width: 36rem) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+  }
+}
+
 .main-content .callout {
   --c: var(--ed-navy);
   --c-bg: var(--ed-navy-tint);
@@ -1430,6 +1525,33 @@ $ed-code-languages: (
 .main-content .callout--predict + details:not(.lecture-toc) { border-left-color: var(--ed-plum); }
 .main-content .callout--explain + details:not(.lecture-toc) { border-left-color: var(--ed-ochre); }
 .main-content .callout--checkpoint + details:not(.lecture-toc) { border-left-color: var(--ed-green); }
+
+// The opener's one example follows either a trace or the plate's text equivalent.
+// Keep the reveal attached when tightening the space around the prediction.
+@media screen {
+  .main-content :is(.lesson-trace, .course-diagram--first + details) + p {
+    margin-bottom: 0.75rem;
+
+    code {
+      font-size: var(--fs-14);
+      overflow-wrap: anywhere;
+    }
+
+    + .callout--predict {
+      margin-block: 0.75rem;
+      padding-block: 0.75rem;
+
+      + details:not(.lecture-toc) {
+        margin-block: -0.75rem 0.75rem;
+
+        + .callout--explain {
+          margin-top: 0.75rem;
+          padding-block: 0.75rem;
+        }
+      }
+    }
+  }
+}
 
 // Learning-practice blocks (L9, local inference) open with a run-in instruction to predict.
 .main-content .learning-practice {
@@ -1546,6 +1668,16 @@ $ed-code-languages: (
   }
 }
 
+@container content (max-width: 30rem) {
+  .main-content blockquote.glance {
+    margin-block: 1rem;
+
+    > ul > li {
+      padding-block: 0.35rem;
+    }
+  }
+}
+
 @container content (min-width: 34rem) {
   .main-content blockquote.glance > ul > li {
     padding-left: 10.5rem;
@@ -1592,7 +1724,7 @@ $ed-code-languages: (
   content: "Check" / "";
 }
 
-.main-content main.lecture-page > h2:is(#stretch-goals, #common-pitfalls, #instructor-notes, #read-more)::before {
+.main-content main.lecture-page > h2:is(#end-to-end-agent-evaluations, #stretch-goals, #common-pitfalls, #instructor-notes, #read-more)::before {
   content: "Extend";
   content: "Extend" / "";
 }
@@ -1646,7 +1778,7 @@ $ed-code-languages: (
   align-items: baseline;
   gap: 0.15rem 0.35rem;
   max-width: none;
-  margin: -0.25rem 0 1.5rem;
+  margin: 0 0 0.75rem;
   padding: 0.5rem 0;
   font-family: var(--ed-sans);
   font-size: var(--fs-15);
@@ -1658,6 +1790,7 @@ $ed-code-languages: (
   a {
     display: inline-flex;
     align-items: center;
+    min-width: 0;
     min-height: 1.75rem;
     font-weight: 600;
   }
@@ -1776,13 +1909,13 @@ $ed-code-languages: (
   img {
     display: block;
     width: 100%;
-    min-width: 30rem;
+    min-width: 35rem;
     max-width: 38rem;
     height: auto;
     margin: 0 auto;
     background: var(--ed-plate);
-    border: 1px solid var(--ed-rule);
-    box-shadow: 0 1px 2px var(--ed-shadow), 0 10px 28px -14px var(--ed-shadow);
+    // Draw the hairline outside the SVG so it doesn't eat into the label size.
+    box-shadow: 0 0 0 1px var(--ed-rule), 0 1px 2px var(--ed-shadow), 0 10px 28px -14px var(--ed-shadow);
   }
 
   figcaption {
@@ -1818,35 +1951,57 @@ $ed-code-languages: (
   }
 }
 
-// Landscape figures (960 wide): the plate uses the whole column.
+// Detailed plates keep 16-unit type at 14px or larger. Scale the floor to the viewBox.
 .main-content .course-diagram--wide img {
-  min-width: 40rem;
+  min-width: 52.5rem;
   max-width: 100%;
 }
 
-// A <picture> with a phone source (media="(max-width: 31.25rem)") already fits a phone, so its
-// image may shrink to the column instead of keeping the 30rem minimum and scrolling sideways.
-@media (max-width: 31.25rem) {
+// On a wide column the 52.5rem floor plus scroll padding would pan sideways by a few
+// pixels; bleed the wide plate into the column gutters instead so it fits whole.
+@container content (min-width: 50rem) {
+  .main-content .course-diagram--wide {
+    margin-inline: -2rem;
+
+    .diagram-scroll {
+      padding-inline: 0.5rem;
+    }
+
+    figcaption {
+      margin-inline: 2rem;
+    }
+  }
+}
+
+@media screen {
+  .main-content .course-diagram--wide img[width="760"] {
+    min-width: 41.625rem;
+  }
+
+  // course.js removes the tab stop only when the image fits. Without JS keep the authored hint.
+  .main-content .diagram-scroll[data-focusable]:not([tabindex]) + figcaption .screen-only {
+    display: none;
+  }
+
+  // The two alternate-source captions have full-size links but no authored scroll hint.
+  .main-content .diagram-scroll[tabindex]:has(picture) + figcaption:not(:has(.screen-only))::after {
+    content: " On a narrow screen, scroll the diagram sideways.";
+  }
+}
+
+// Match the <picture> source switch: 360 units for L6, 640 with larger type for FactoryOps.
+@media screen and (max-width: 31.25rem) {
   .main-content .course-diagram picture img {
-    min-width: 0;
+    min-width: 23.5rem;
+  }
+
+  .main-content .course-diagram picture source[width="360"] + img {
+    min-width: 19.75rem;
   }
 }
 
 .main-content :is(h2, h3) + .course-diagram {
   margin-top: 1.25rem;
-}
-
-// "Scroll sideways" hints only matter while the plate is narrower than the diagram.
-@container content (min-width: 34rem) {
-  .main-content .course-diagram:not(.course-diagram--wide) figcaption .screen-only {
-    display: none;
-  }
-}
-
-@container content (min-width: 44rem) {
-  .main-content .course-diagram--wide figcaption .screen-only {
-    display: none;
-  }
 }
 
 // The text version hangs from its figure as a tab of the same panel.
@@ -1903,6 +2058,45 @@ $ed-code-languages: (
   .main-content .course-diagram + details {
     margin-inline: -1rem;
     padding-inline: 1rem;
+  }
+}
+
+// Only the four simple opening plates can shrink to the column without panning.
+@media screen {
+  .main-content .course-diagram--first {
+    margin: 1rem 0;
+
+    .diagram-scroll {
+      padding: 0.5rem;
+
+      @container content (max-width: 30rem) {
+        // Use the full 288px reading column even on a 320px phone.
+        margin-inline: -0.5rem;
+      }
+    }
+
+    img {
+      width: 100%;
+      min-width: 0;
+      max-width: 32rem;
+      height: auto;
+    }
+
+    figcaption {
+      margin-inline: 0.5rem;
+      padding-block: 0.5rem;
+      line-height: 1.4;
+
+      &::before {
+        display: inline-block;
+        margin: 0 0.5rem 0 0;
+      }
+    }
+
+    + details {
+      margin: -1rem 0 0.75rem;
+      padding-inline: 0.5rem;
+    }
   }
 }
 
@@ -2184,6 +2378,18 @@ $ed-code-languages: (
     letter-spacing: -0.025em;
   }
 
+  // Select the first paragraph, not a sibling of the board: the board disappears after term.
+  @media screen {
+    > p:first-of-type a:first-of-type {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      max-width: 100%;
+      font-weight: 700;
+      text-decoration-line: underline;
+    }
+  }
+
   // The facts: a two-column ledger of term and value, hairline rows.
   > ul.home-facts {
     @include ed-reset-list;
@@ -2198,7 +2404,9 @@ $ed-code-languages: (
     border-bottom: 1px solid var(--ed-rule);
 
     > li {
+      min-width: 0;
       padding: 0.55rem 0;
+      overflow-wrap: anywhere;
       border-top: 1px solid var(--ed-rule);
 
       &:first-child {
@@ -2215,7 +2423,7 @@ $ed-code-languages: (
   }
 
   // The promise: the first paragraph after the facts, a larger lead in the reading face.
-  > ul.home-facts + p {
+  > ul.home-facts + p:not(.home-actions) {
     max-width: 36em;
     font-size: var(--fs-20);
     line-height: 1.45;
@@ -2276,28 +2484,26 @@ $ed-code-languages: (
       }
     }
 
-    > ul.home-facts + p {
+    > ul.home-facts + p:not(.home-actions) {
       font-size: var(--fs-22);
     }
   }
 }
 
-// Phones: facts run in, term first.
+// Phones: use the narrow heading rhythm and run in the facts, term first.
 @container content (max-width: 30rem) {
+  .main-content .home-hero h1 {
+    margin-bottom: 0.75rem;
+    font-size: var(--fs-34) !important;
+    line-height: 1.15 !important;
+  }
+
   .main-content .home-hero > ul.home-facts > li {
     padding: 0.4rem 0;
 
     > strong:first-child {
       display: inline;
     }
-  }
-}
-
-// Touch screens: every home link row is a full 44 px target.
-@media (pointer: coarse) {
-  .main-content .home-hero > p.home-actions > a,
-  .main-content .this-week .this-week-actions > a {
-    min-height: 2.75rem;
   }
 }
 
@@ -2308,7 +2514,7 @@ $ed-code-languages: (
   display: grid;
   gap: 0.2rem;
   max-width: none;
-  margin: 0 0 1.75rem;
+  margin: 0 0 0.75rem;
   padding: 1rem 1.25rem 1.1rem;
   font-family: var(--ed-sans);
   font-size: var(--fs-16);
@@ -2318,8 +2524,10 @@ $ed-code-languages: (
   border-left: 3px solid var(--ed-current);
 
   p {
+    min-width: 0;
     max-width: none;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .this-week-label {
@@ -2389,6 +2597,15 @@ $ed-code-languages: (
   }
 }
 
+// Touch screens: put the space between links inside the tap target.
+@media (pointer: coarse) {
+  .main-content .home-hero > p.home-actions > a,
+  .main-content .this-week .this-week-actions > a {
+    min-height: 2.75rem;
+    margin-block: 0;
+  }
+}
+
 // Until course.js fills it, the plugin's empty board (data-pending) holds the board's usual height,
 // which grows as the column narrows and the lines wrap (measured across the semester's 13 boards
 // at 320-1440 px), so the hero does not jump down when the board arrives. Without JavaScript a
@@ -2443,60 +2660,101 @@ $ed-code-languages: (
   }
 }
 
-// First steps: numbered steps on a hairline spine; step 1 is filled.
-.main-content ol.start-path {
-  @include ed-reset-list;
-  max-width: var(--ed-measure);
-  margin: 1.25rem 0 2rem;
-  counter-reset: path;
+// Screen-only cards: in print the same list and table use their ordinary document styles.
+@media screen {
+  .main-content ol.start-path {
+    @include ed-reset-list;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    max-width: none;
+    margin: 1.25rem 0 2rem;
+    counter-reset: path;
 
-  > li {
-    position: relative;
-    padding: 0.2rem 0 1.25rem 3.35rem;
-    counter-increment: path;
-
-    &::before {
-      content: counter(path);
-      position: absolute;
-      top: 0;
-      left: 0;
-      display: grid;
-      place-items: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      margin: 0;
+    > li {
+      min-width: 0;
+      padding: 1rem;
       font-family: var(--ed-sans);
-      font-size: var(--fs-16) !important;
+      font-size: var(--fs-16);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      background: var(--ed-paper);
+      border: 1px solid var(--ed-rule);
+      border-top: 2px solid var(--ed-ink);
+      border-radius: 3px;
+      counter-increment: path;
+
+      &::before {
+        content: counter(path);
+        position: static;
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        margin: 0 0 0.5rem;
+        font-family: var(--ed-sans);
+        font-size: var(--fs-16) !important;
+        font-weight: 650;
+        font-variant-numeric: lining-nums tabular-nums;
+        line-height: 1;
+        color: var(--ed-ink);
+        background: var(--ed-bg);
+        border: 1px solid var(--ed-ink);
+        border-radius: 50%;
+      }
+
+      &:first-child::before {
+        color: var(--ed-on-ink);
+        background: var(--ed-ink);
+      }
+    }
+  }
+
+  @container content (min-width: 44rem) {
+    .main-content ol.start-path {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  // The board and assistive technology still read the one real table, including its headers.
+  .main-content .table-wrapper:has(> table.deadlines.stack) {
+    overflow: visible;
+    border: 0;
+  }
+
+  .main-content table.deadlines.stack {
+    @include ed-stacked-rows;
+    @include ed-card-labels;
+
+    tbody {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    tbody tr {
+      min-width: 0;
+      padding: 0.85rem;
+      background: var(--ed-bg);
+      border: 1px solid var(--ed-rule);
+      border-radius: 3px;
+    }
+
+    // Repeat the column name visually, not in the spoken value of each cell.
+    td:not(:first-child)::before {
+      content: attr(data-label) / "";
+    }
+
+    td[data-label="Deadline"] {
       font-weight: 650;
       font-variant-numeric: lining-nums tabular-nums;
-      line-height: 1;
-      text-align: center;
-      color: var(--ed-ink);
-      background: var(--ed-bg);
-      border: 1px solid var(--ed-ink);
-      border-radius: 50%;
+      color: var(--ed-accent);
     }
+  }
 
-    &::after {
-      content: "";
-      position: absolute;
-      top: 2.55rem;
-      bottom: 0.3rem;
-      left: 1.125rem;
-      border-left: 1px solid var(--ed-rule-strong);
-    }
-
-    &:first-child::before {
-      color: var(--ed-on-ink);
-      background: var(--ed-ink);
-    }
-
-    &:last-child {
-      padding-bottom: 0.25rem;
-
-      &::after {
-        content: none;
-      }
+  @container content (min-width: 36rem) {
+    .main-content table.deadlines.stack tbody {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }
@@ -2540,85 +2798,68 @@ $ed-code-languages: (
 }
 
 // Phones: each meeting becomes a card; the column name comes from the cell's data-label.
-@container content (max-width: 36rem) {
-  .main-content .table-wrapper:has(> table.schedule) {
-    overflow: visible;
-  }
+@media screen {
+  @container content (max-width: 36rem) {
+    .main-content table.schedule {
+      @include ed-stacked-rows;
 
-  .main-content table.schedule {
-    display: block;
+      tr {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        column-gap: 0.5rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--ed-rule);
+      }
 
-    thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    tbody,
-    tr,
-    td {
-      display: block;
-    }
-
-    tr {
-      display: grid;
-      grid-template-columns: 2.25rem minmax(0, 1fr);
-      column-gap: 0.5rem;
-      padding: 0.6rem 0;
-      border-bottom: 1px solid var(--ed-rule);
-    }
-
-    tbody tr:last-of-type {
-      border-bottom: 0;
-    }
-
-    td {
-      padding: 0.1rem 0;
-      border: 0;
-    }
-
-    td:first-child {
-      grid-row: 1 / span 3;
-      width: auto;
-      padding-left: 0;
-      font-size: var(--fs-20) !important;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--ed-ink);
-    }
-
-    td:nth-child(2) {
-      white-space: normal;
-    }
-
-    td:nth-child(n + 3)::before {
-      content: attr(data-label) ": ";
-      font-weight: 650;
-      color: var(--ed-term);
-    }
-
-    td:nth-child(3)::before {
-      content: none;
-    }
-
-    td:nth-child(3) {
-      font-weight: 600;
-    }
-
-    tr.is-next {
-      background: var(--ed-paper-deep);
-      box-shadow: inset 3px 0 0 var(--ed-current);
+      tbody tr:last-of-type {
+        border-bottom: 0;
+      }
 
       td {
-        background: none;
+        padding: 0.1rem 0;
+        border: 0;
       }
 
       td:first-child {
-        box-shadow: none;
-        padding-left: 0.75rem;
+        grid-row: 1 / span 3;
+        width: auto;
+        padding-left: 0;
+        font-size: var(--fs-20) !important;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--ed-ink);
+      }
+
+      td:nth-child(2) {
+        white-space: normal;
+      }
+
+      td:nth-child(n + 3)::before {
+        content: attr(data-label) ": ";
+        font-weight: 650;
+        color: var(--ed-term);
+      }
+
+      td:nth-child(3)::before {
+        content: none;
+      }
+
+      td:nth-child(3) {
+        font-weight: 600;
+      }
+
+      tr.is-next {
+        background: var(--ed-paper-deep);
+        box-shadow: inset 3px 0 0 var(--ed-current);
+
+        td {
+          background: none;
+        }
+
+        td:first-child {
+          box-shadow: none;
+          padding-left: 0.75rem;
+        }
       }
     }
   }
@@ -2863,6 +3104,38 @@ $ed-code-languages: (
 }
 
 // ---------------------------------------------------------------------------------------------
+// Forced colors can remove shadows and mask fills. Keep focus, location and disclosure cues.
+@media (forced-colors: active) {
+  :focus-visible,
+  .search-result.active,
+  .main-content main a[id]:target {
+    outline: 3px solid CanvasText !important;
+  }
+
+  .site-nav .nav-list-item > .nav-list-link:is(.active, [aria-current="page"]) {
+    border-left: 3px solid CanvasText;
+    text-decoration: underline;
+  }
+
+  .main-content table.schedule tr.is-next {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+
+  .main-content details > summary::before,
+  .main-content .callout-label::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .fade-start,
+  .fade-end {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // 12. Print and the course PDF (.github/scripts/build_pdf.py prints each page on A4 with
 //     backgrounds and every <details> opened; Liberation fonts on Linux). Content only.
 // ---------------------------------------------------------------------------------------------
@@ -2891,6 +3164,7 @@ $ed-code-languages: (
 
   .side-bar,
   .main-header,
+  .breadcrumb-nav,
   .main-content > hr,
   .main-content > footer,
   .anchor-heading,
@@ -3068,6 +3342,7 @@ $ed-code-languages: (
   p.callout,
   blockquote.callout > p:first-child,
   blockquote.glance,
+  figure.lesson-trace,
   .home-facts,
   .start-path > li,
   .stepper > ol > li,
@@ -3085,6 +3360,14 @@ $ed-code-languages: (
     font-size: 0.85rem !important;
   }
 
+  .main-content ol.start-path {
+    list-style: decimal;
+
+    > li::before {
+      content: none;
+    }
+  }
+
   .main-content .home-hero {
     h1 {
       font-size: 2.6rem !important;
@@ -3099,7 +3382,7 @@ $ed-code-languages: (
       }
     }
 
-    > ul.home-facts + p {
+    > ul.home-facts + p:not(.home-actions) {
       font-size: 1.15rem;
     }
 
@@ -3138,6 +3421,7 @@ $ed-code-languages: (
       max-width: 100%;
       max-height: 60vh;
       width: auto;
+      border: 1px solid var(--ed-rule);
       box-shadow: none;
     }
 

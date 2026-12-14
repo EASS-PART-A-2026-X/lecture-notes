@@ -15,30 +15,39 @@ Open <http://127.0.0.1:4000/lecture-notes/>. The configured `url` and `baseurl` 
 
 ## Verify before opening a PR
 
+From the repository root, use Bash, the preview tools above (CI pins uv 0.13.1), Python 3, Docker and Compose. Give each checkout or editor a fresh output directory outside the repository. Export `SITE_DIR` so both test runners see **that build**, not a stale or missing `_site`. Keep the same shell through the PDF and link checks.
+
 ```bash
-JEKYLL_ENV=production bundle exec jekyll build --strict_front_matter
-node --test .github/scripts/test_search.cjs .github/scripts/test_inference_lab.cjs .github/scripts/test_reliability_lab.cjs .github/scripts/test_course_js.cjs .github/scripts/test_sim_git.cjs .github/scripts/test_sim_status.cjs .github/scripts/test_sim_session.cjs .github/scripts/test_sim_compose.cjs .github/scripts/test_sim_retry.cjs .github/scripts/test_sim_factoryops.cjs
+set -euo pipefail
+OUT=$(mktemp -d)
+export SITE_DIR="$OUT/_site"
+BASE_URL=https://eass-part-a-2026-x.github.io/lecture-notes
+BUNDLE_FROZEN=1 bundle install
+JEKYLL_ENV=production bundle exec jekyll build --strict_front_matter --disable-disk-cache -d "$SITE_DIR"
+test -s "$SITE_DIR/index.html"
+node --test .github/scripts/test_*.cjs
 uv run --locked .github/scripts/check_examples.py
-uv run --no-project --python 3.14 python .github/scripts/check_cli_lab.py
+for t in reasoning_labs aisys_labs cli_lab; do
+  uv run --no-project --python 3.14 python ".github/scripts/check_${t}.py"
+done
+python3 .github/scripts/check_decision_lab.py
+python3 .github/scripts/check_weights_lab.py
 python3 .github/scripts/check_compose.py
+python3 .github/scripts/assemble_stack.py "$OUT/eass-reference"
+python3 .github/scripts/check_stack.py "$OUT/eass-reference"
 docker build -f .github/examples/Dockerfile -t eass-course-checkpoints:local .
-docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --memory 1g --cpus 2 --pids-limit 128 eass-course-checkpoints:local
-uv run .github/scripts/build_pdf.py install
-uv run .github/scripts/build_pdf.py _site https://eass-part-a-2026-x.github.io/lecture-notes
+docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+  --memory 1g --cpus 2 --pids-limit 128 eass-course-checkpoints:local
+uv run .github/scripts/build_pdf.py install   # once per fresh environment
+uv run .github/scripts/build_pdf.py "$SITE_DIR" "$BASE_URL" | tee "$OUT/pdf.log"
+test -s "$SITE_DIR/EASS-Class-X-course.pdf"
 python3 -m unittest discover -s .github/scripts -p 'test_*.py'
-python3 .github/scripts/check_site.py _site https://eass-part-a-2026-x.github.io/lecture-notes
+python3 .github/scripts/check_site.py "$SITE_DIR" "$BASE_URL"
+wc -w README.md lectures/*.md guides/*.md
+git diff --check
 ```
 
-**Several people editing one checkout?** `_site/`, `.jekyll-cache/` and the PDF are shared per checkout, so build into a private directory instead, and point the tests at it:
-
-```bash
-OUT="$HOME/tmp/eass-build"   # any directory outside the repository
-JEKYLL_ENV=production bundle exec jekyll build --strict_front_matter --disable-disk-cache -d "$OUT/_site"
-uv run .github/scripts/build_pdf.py "$OUT/_site" https://eass-part-a-2026-x.github.io/lecture-notes
-SITE_DIR="$OUT/_site" node --test .github/scripts/test_search.cjs .github/scripts/test_inference_lab.cjs .github/scripts/test_reliability_lab.cjs .github/scripts/test_course_js.cjs .github/scripts/test_sim_git.cjs .github/scripts/test_sim_status.cjs .github/scripts/test_sim_session.cjs .github/scripts/test_sim_compose.cjs .github/scripts/test_sim_retry.cjs .github/scripts/test_sim_factoryops.cjs
-SITE_DIR="$OUT/_site" python3 -m unittest discover -s .github/scripts -p 'test_*.py'
-python3 .github/scripts/check_site.py "$OUT/_site" https://eass-part-a-2026-x.github.io/lecture-notes
-```
+For a quick editorial check, run the build through the Node tests, then the unittest discovery command. `test_learning_route.py` checks source links even without a build; its rendered checks cover the sidebar and pagers, shelf links, legacy bookmarks, policy links, section lists and all 36 openings. A skipped site test is not a pass. Before release, run the full sequence above; the browser installation may install system dependencies on Linux.
 
 The example checker extracts the complete Lecture 2 API, Lecture 3 persistence, and Lecture 6 AI-service code and tests directly from Markdown into temporary projects. It follows the printed continuation/import edits, also extracts the standalone Lecture 9 grader/usage exercises and industry-studio storage lab, and runs all 46 tests, lint, and formatting, then removes the projects. It does not reconstruct later partial-file excerpts or measure real-model quality. Python 3.14 and the committed script lockfile make the check repeatable; update dependencies deliberately with `uv lock --script .github/scripts/check_examples.py --upgrade`, then rerun the checker and review API changes against official documentation. Never make a broken example pass by silently rewriting its behavior in the checker.
 
@@ -48,7 +57,7 @@ The PDF must be built before the link check because every page links to it. The 
 
 The rendered search-handler tests use Node.js's built-in test runner (Node 18 or newer). A small Jekyll hook guards a null focus target in Just the Docs 0.12.0 and adds a content fingerprint to its script URL, so refreshed pages fetch the corrected asset. It preserves the theme's search behavior and fails the build if the expected handler changes; review and remove the compatibility guard when upgrading to a theme that fixes this upstream.
 
-A second hook, `_plugins/course_components.rb`, turns the Markdown conventions below into styled components after each page renders. It fails the build with a `course_components:` message when a page loses a shape it depends on: one `<main>`, each of the six panelled lecture sections followed by another `##` heading, and on the README the title (under which it reserves the board's place), the facts list, the `**On this page:**` paragraph, the list under `## Start here`, the table under `## Calendar and 13-meeting schedule` and the first table under `## Assignments and deadlines` (each with a header row). On every page it also labels table cells for phones (see [Tables](#tables)). `test_course_components.py` checks the rendered result (including the column names `course.js` reads, every cell's label, and the [reference card and glossary](#reference-card-and-glossary) rules), and `test_course_js.cjs` checks the date, next-meeting, deadline and stepper helpers in `assets/js/course.js`. Every lecture 1–10 must open with one "At a glance" card; while a lecture is being rewritten, `COURSE_GLANCE=optional` relaxes that check locally (CI always enforces it).
+A second hook, `_plugins/course_components.rb`, turns the Markdown conventions below into styled components after each page renders. It fails the build with a `course_components:` message when a page loses a shape it depends on: one `<main>`, each of the six panelled lecture sections followed by another `##` heading, and on the README the title (under which it reserves the board's place), the facts list, the `**On this page:**` paragraph, the list under `## Start here`, the table under `## Calendar and 13-meeting schedule` and the first table under `## Assignments and deadlines` (each with a header row). On every page it also labels table cells for phones (see [Tables](#tables)). `test_course_components.py` checks the rendered result (including the column names `course.js` reads, every cell's label, and the [reference card and glossary](#reference-card-and-glossary) rules), and `test_course_js.cjs` checks the date, next-meeting, deadline and stepper helpers in `assets/js/course.js`. Keep exactly one "At a glance" card **after the opener** in Lectures 1–10. Leave `COURSE_GLANCE` unset for verification.
 
 For content edits, check the previous/next lecture links and the collapsible section list. Keep section links in sync when renaming a heading, and keep each page's "On this page" list equal to its `##` headings. For UI edits, check desktop (1440 px), a phone (390 px) and the narrowest supported width (320 px), keyboard focus (the first Tab must reach "Skip to main content"), the mobile menu and Escape, search, tables as cards at 390 px and 320 px, code scrolling, a quiz disclosure, a stepper with and without JavaScript, and the PDF. Keep tables, code and diagrams inside their own regions (cards or a sideways scroll) without creating horizontal overflow on the whole page. Lecture section links, quiz disclosures and course text must remain usable without JavaScript. `assets/js/course.js` only enhances: it labels overflowing tables, code and diagrams for keyboard users, marks the current page in the sidebar, closes the mobile menu with Escape, announces search results, restores the skip link as the first Tab stop, turns `.stepper` lists into step-throughs, and on the home page puts the semester board under the title and marks the next meeting in the calendar. The board reads only the README tables: change a date there, never in the script, and check the board at 1440 px and 320 px.
 
@@ -63,6 +72,57 @@ The inference teaching calculator has nine Node tests for its equations, stage c
 ## Authoring components
 
 Write plain Markdown. Each pattern below reads well on GitHub and in the PDF; the website adds the styling. Do not use GitHub `> [!NOTE]` alerts (the site prints them literally), kramdown attribute lists such as `{: .note }` (GitHub prints them literally), front matter, or Markdown image syntax.
+
+### Route and shelves
+
+The six sidebar roots are real pages. In `_config.yml` use unique integer `nav_order` values in depth-first order. The PDF follows all 37 sidebar links; the pager follows only the current `pager_track`, never wrapping or crossing into another track.
+
+| Track | Roots in order | Children |
+|---|---|---|
+| `core` 1–15 | Home → Student setup → Assignments and rules → Learning map · Lectures | 11 under the map: Lectures 1–10, then one file for Meetings 11–13 |
+| `reference` 16–19 | Reference card · Help | Submission evidence, Engineering foundations, Models and AI literacy |
+| `optional` 20–37 | Optional depth | 17 ungraded guides, including the three AI systems parts |
+
+Set `has_children: true` and `has_toc: false` on each parent. Each child's `parent` must match the exact sidebar title above, not the H1. Link to every child in the parent's body too, for GitHub and readers without JavaScript. Check the expander and parent link separately by keyboard. Home has no pager; the clinics have no Next link.
+
+- **When?** Link to [Home deadlines](../README.md#assignments-and-deadlines). **What counts?** Link to [Assignments and rules](../guides/assignments-and-rules.md) or its specific section. Keep old Home IDs on visible links when moving text. Preserve existing heading IDs, including numbered repeats; compare the actual rendered IDs before and after edits.
+- **Want more depth?** From Home, lectures and required or reference guides, link through [Optional depth](../guides/optional-depth.md), never directly to an optional chapter, even in a caption. Use one link per relevant section at most. For a topic, target the index H3 matching the guide filename stem, e.g. `[Local inference](../guides/optional-depth.md#local-inference)` from a lecture. The exceptions are `#ai-systems-1`, `#ai-systems-2` and `#ai-systems-3`. Preserve deep links inside the optional shelf. Never put a required instruction or safety check behind that link.
+
+### Feynman opener
+
+Every guide and lecture starts with its H1, the existing Liquid raw comment and a links-only line beginning `[Course home](../README.md)` or the arrow variant. Keep the matching endraw comment. **Before the glance, orientation or contents**, ask one short question about an observable outcome (≤18 words). On optional guides prefix it inline with **Optional · not graded**. Do not add a heading.
+
+Show what moves in at most four ordered steps. Give a baseline in one or two lines of text or inline code, then change just one condition. Keep the prediction at top level, outside the list and any blockquote. Put a closed, reasoned answer immediately after it. For example, in Lecture 2:
+
+```markdown
+**Can a recipe request fail before the handler runs?**
+
+<figure class="lesson-trace">
+  <figcaption>One request</figcaption>
+  <ol>
+    <li>Client sends the fields.</li>
+    <li>FastAPI checks the input.</li>
+    <li>The handler stores a valid recipe.</li>
+  </ol>
+</figure>
+
+`POST /recipes` with `{"title":"Soup","minutes":20}` gives `201`.
+
+**Predict first:** Remove only `minutes`. What status comes back? Does a new recipe exist?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+`422` and no new recipe. The required field is missing, so FastAPI rejects the body before the handler runs. List the recipes to check.
+
+</details>
+```
+
+Keep visible text from question to reveal summary to 90 words or fewer, excluding the long description. Check at 390 and 320 px: no sideways scrolling in the opener. Use live text as above except for the [four opening diagrams](#figure-with-a-text-version). Keep prerequisites, costs and limits before any action. No new executable fence, account or graded task.
+
+After practice, ask for a reason, an observable check and its limits, without rereading the answer. For example: `**Explain after:** Without reading the code, trace the missing field. Which check distinguishes “route missing” from “recipe missing”?` End **Completion check** with this prompt before **Quick quiz** in Lectures 1–10. Give each clinic its own prediction and explanation. In guides put the prompt after the task; on lookup and index pages use one sentence after the routed example, before the contents.
+
+Keep exactly one `<details markdown="1" class="lecture-toc">` with `<summary>On this page</summary>` after the opener and brief orientation, before long term lists or series introductions. Link once to each `##` in order, never to a `###` instead. Home alone uses the `**On this page:**` paragraph. Never wrap headings in disclosures.
 
 ### Callouts
 
@@ -88,7 +148,9 @@ Start a top-level paragraph, or the first paragraph of a blockquote, with a bold
 
 The vocabulary lives in `_plugins/course_components.rb` (`CALLOUT_LABELS`); change it there and in this table together.
 
-### At a glance (lectures 1–10, directly after the navigation line)
+<a id="at-a-glance-lectures-110-directly-after-the-navigation-line" name="at-a-glance-lectures-110-directly-after-the-navigation-line"></a>
+
+### At a glance (lectures 1–10, after the opener)
 
 A blockquote whose first line is exactly `**At a glance**`, then a blank quoted line, then a tight list (no blank lines between items) with these labels in this order. Keep the date and time text exactly as the README calendar states it, label every time as an estimate, and never state a meeting end time.
 
@@ -104,7 +166,7 @@ A blockquote whose first line is exactly `**At a glance**`, then a blank quoted 
 > - **Done when:** `uv run pytest` prints `10 passed`
 ```
 
-Student setup opens with the same card, directly after its navigation line, with labels for its own job: **Part A**, **Part B**, **You need**, **Not required**, **Project home (required)** and **Stuck in Part A?**. The same rules apply: meeting dates and times exactly as the README states them, durations labelled as estimates, and no requirement added or dropped. Other guides do not use the card.
+Meetings 11–13 keep their multi-date card after the opener. Student setup also puts its card after the reveal, with labels for its own job: **Part A**, **Part B**, **You need**, **Not required**, **Project home (required)** and **Stuck in Part A?**. The same rules apply: meeting dates and times exactly as the README states them, durations labelled as estimates, and no requirement added or dropped. Other guides do not use the card.
 
 ### Lab time plan (lectures 1–10, first block under `## Hands-on lab`)
 
@@ -120,7 +182,7 @@ Do every step for **your own** domain. Plan your time:
 
 ### Predict, then reveal
 
-Every prediction has a hidden answer directly after it. Use one of these summaries: `Check your prediction`, `Check your answer`, `Check your answers`, `Show a model answer`, `Show the expected output`.
+Every prediction has a hidden answer directly after it. Use `Check your prediction` for the opening reveal. Later predictions can also use `Check your answer`, `Check your answers`, `Show a model answer` or `Show the expected output`.
 
 ```markdown
 **Predict:** before you send `curl -i -X DELETE http://localhost:8000/recipes/99`, write down the status code you expect and why.
@@ -134,6 +196,8 @@ Every prediction has a hidden answer directly after it. Use one of these summari
 ```
 
 ### Figure with a text version
+
+Use `<figure class="course-diagram course-diagram--first">` instead of the live trace **only** for Learning map (`course-map.svg`), Assignments and rules (`ex-growth.svg`), Lecture 6 (`agent-loop-first.svg`) and Lecture 7 (`request-flow-first.svg`). Use the named region, full-size link and adjacent text version below, but no sideways-scroll prompt. These 640-wide diagrams must fit a phone; use labels of at least 32 units and at most 12 text elements. Keep diagnostic figures at their readable size. The prediction needs **its own** disclosure after the example and prediction, not in the text-version slot that print hides.
 
 Never inline an SVG. `width` and `height` equal the SVG's `viewBox`; add `course-diagram--wide` for 960-wide landscape figures. Keep `alt` to about 125 characters and put the detail in the text version, which follows the figure directly (the PDF omits it, because the figure prints).
 
@@ -187,15 +251,15 @@ Write ordinary Markdown tables with a header row. Below a 36 rem column (phones,
 
 Students revisit two pages more than any other: `guides/reference-card.md` (ports, commands by task, status codes, the "When you are behind" ladder, PARD and the open-source rule) and the glossary at the end of `guides/engineering-foundations.md`. Neither may add a fact of its own; each points to where the course teaches it.
 
-- **Reference card:** every table row ends with a "Taught in" link, and every code snippet in a row appears word for word on a page it links to; its ladder repeats the learning map's; its **Policy:** callout quotes the README's open-source rule word for word, never in part. When you change a command, port, status code or rung in a lecture or the learning map, change the card in the same PR: `test_course_components.py` fails otherwise.
+- **Reference card:** every table row ends with a "Taught in" link, and every code snippet in a row appears word for word on a page it links to; its ladder repeats the learning map's; its **Policy:** callout cites [Assignments and rules](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence) and quotes its open-source requirement and three eligibility conditions word for word. Home still owns the deadline. When you change a command, port, status code or rung in a lecture or the learning map, change the card in the same PR: `test_course_components.py` fails otherwise.
 - **Glossary:** every term in a lecture's "Words you'll meet today" list has a row (the term, one line in the lecture's own words, and a "First taught" link), in alphabetical order. Put a qualifier or an alias in brackets when a word has two meanings or two names: `Commit (Git)`, `Volume (named volume)`. Each word list opens with a link to the glossary; the same test checks both.
 
 ### What the site adds automatically
 
-- **Lectures 1–10:** a phase marker above each `##` heading (Prepare, Learn, Practice, Check, Extend), and a panel around Before you start, Learning checkpoint, Completion check, Stretch goals, Common pitfalls and Instructor notes. Keep the 15 standard `##` headings; add `###` headings, callouts or `<details>` inside them instead.
+- **Lectures 1–10:** a phase marker above each `##` heading (Prepare, Learn, Practice, Check, Extend), and a panel around Before you start, Learning checkpoint, Completion check, Stretch goals, Common pitfalls and Instructor notes. Keep the 15 standard `##` headings in order. Lecture 9 has 17: keep **End-to-end agent evaluations** before Live demo and **Evaluation clinic: audit the score** before Hands-on lab, each marked optional with a skip to the next core section. For other additions use `###` headings, callouts or `<details>` inside them instead.
 - **Tables:** each body cell gets its column name (`data-label`), and tables with three or more columns stack into labelled cards on phones (see [Tables](#tables)).
-- **Navigation:** the hand-written `[← Course home](../README.md) · …` line becomes a compact row (its bottom copy is hidden on the site), and every page except Home ends with a previous/next pager in sidebar order. Both are hidden in the PDF.
-- **Home:** the title, facts list, introduction and `**On this page:**` line form the hero. Directly under the title, the plugin reserves an empty board as tall as the usual board at that column width (so nothing jumps when it fills; a `<noscript>` style in `_includes/head_custom.html` hides it without JavaScript, and it gives its space back after 4 s if `course.js` never runs), and `course.js` fills it: today's or the next meeting ("Meeting 1 of 13", its date and time in Israel and, for readers elsewhere, their local time), its focus and deliverable, an "Open Lecture N" link with "Before you start" for Lectures 1–10, and the next deadline from the first table under `## Assignments and deadlines` (23:59 Israel time, with "in N days", "tomorrow" or "today"). A date that does not parse, including a weekday that does not match its date, hides the board (a calendar date) or the deadline line (an assignments date) rather than guessing; `test_course_js.cjs` fails on such a date first. The `## Start here` list becomes numbered steps; the calendar marks the next meeting's row and stacks into cards on phones. Keep the column names (`#`, `Date`, `Focus`, `Deliverable`; `Assignment`, `Deadline`) and the date format (`Mon 9 Nov 2026`, optionally `, 18:00`).
+- **Navigation:** the hand-written `[← Course home](../README.md) · …` line becomes a compact row (its bottom copy is hidden on the site), and every page except Home ends with a previous/next pager in [track order](#route-and-shelves). Both are hidden in the PDF.
+- **Home:** the title, facts list, introduction and `**On this page:**` line form the hero. Directly under the title, the plugin reserves an empty board as tall as the usual board at that column width (so nothing jumps when it fills; a `<noscript>` style in `_includes/head_custom.html` hides it without JavaScript, and it gives its space back after 4 s if `course.js` never runs), and `course.js` fills it: today's or the next meeting ("Meeting 1 of 13", its date and time in Israel and, for readers elsewhere, their local time), its focus and deliverable, an "Open Lecture N" link with "Before you start" for Lectures 1–10, and the next deadline from the first table under `## Assignments and deadlines` (23:59 Israel time, with "in N days", "tomorrow" or "today"). A date that does not parse, including a weekday that does not match its date, hides the board (a calendar date) or the deadline line (an assignments date) rather than guessing; `test_course_js.cjs` fails on such a date first. The `## Start here` list becomes numbered steps; the calendar marks the next meeting's row and stacks into cards on phones. Keep the calendar's 13 rows (`#`, `Date`, `Focus`, `Deliverable`) and the four hand-in rows (`Assignment`, `Deadline`, `What you hand in`). EX3 and open-source evidence have separate rows even though both are due on 11 January. Preserve the date format (`Mon 9 Nov 2026`, optionally `, 18:00`).
 
 ### Design tokens
 
@@ -235,7 +299,7 @@ Type uses system fonts only (no downloads) and two families. The system sans (`-
 
 ### Component classes
 
-Authors never type these classes, except on figures and steppers. They are listed so CSS and tests stay in step with `_plugins/course_components.rb` and `assets/js/course.js`.
+Use the author HTML shown above; do not hand-write classes added by the plugin or scripts. They are listed so CSS and tests stay in step with `_plugins/course_components.rb` and `assets/js/course.js`.
 
 | Component | Classes | Produced by |
 |---|---|---|
@@ -247,17 +311,18 @@ Authors never type these classes, except on figures and steppers. They are liste
 | Pager | `nav.pager` with `a.pager-prev`, `a.pager-next` | `_includes/footer_custom.html` |
 | Table | `td[data-label]` on every body cell; `table.stack` (three or more columns: cards below a 36 rem column, screen only), `table.stack--numbered` (first cells are numbers); `span.nobr` around short code tokens in cells and in `<summary>` | plugin (every page) |
 | Home | `div.home-hero`, `ul.home-facts`, `p.home-actions`, `ol.start-path`, `table.schedule` (also `stack`; keeps its own calendar cards), `table.deadlines` (also `stack`), `tr.is-next`; `aside.this-week` (inside `div.home-hero`, right after the `h1`; the plugin writes it empty with `data-pending`, `course.js` replaces it with the filled board or removes it) with `this-week-label`, `-when`, `-focus`, `-deliverable`, `-actions` (`a.this-week-open` is the primary link) and `-deadline` | plugin (README) and `course.js` |
-| Figure | `figure.course-diagram` (`--wide` for 960-wide images), `div.diagram-scroll`; the text version is the `details` right after the figure | author HTML |
+| Opening trace | `figure.lesson-trace` with a `figcaption` and an `ol` | author HTML |
+| Figure | `figure.course-diagram` (`--first` for the four opening SVGs, `--wide` for 960-wide images), `div.diagram-scroll`; the text version is the `details` right after the figure | author HTML |
 | Stepper | `div.stepper` around one `ol`; `course.js` adds `is-enhanced`, `is-current`, `is-all` and the `stepper-controls` | author HTML and `course.js` |
 | Screen or print only | `span.screen-only`, `span.print-only` | author HTML |
-| Sidebar groups | CSS labels Start here (the two required guides), Reference (Reference card, Submission evidence, Engineering foundations, Models and AI literacy), Lectures and Optional depth, matched on page URLs with `:has()` | CSS |
+| Sidebar groups | Nested `ul.nav-list` inside the parent's `li.nav-list-item`, separate `button.nav-list-expander` and `a.nav-list-link` | theme from `_config.yml`; `course.js` synchronizes `aria-expanded` |
 | Existing blocks | `lecture-toc`, `learning-practice`, `walkthrough-command`, `walkthrough-quiz`, `studio-quiz`, `factory-milestones`, `factory-check`, `factory-command`, `factory-delivery-map`, `inference-lab`, `reliability-lab` (the two labs share one frame, sans controls and button style) | author HTML (unchanged; restyled with the tokens) |
 | Quiz options | `span.quiz-option` around each option of a question `<summary>` written `Q1. … (a) … (b) … (c) …`: one option per line, in reading weight under the bold question | plugin |
 | Simulator | `div.sim` (with `id="sim-NAME"`), `p.sim-title`, `div.sim-fallback`; the script adds `is-live` and `div.sim-app` | author HTML and `assets/js/sim-*.js` (the labs' frame: a 3 px ink rule on the left; state badges are sentence-case words) |
 
 ### Diagrams
 
-Teaching SVGs live in `assets/diagrams/` and are named with your area's prefix (for example `l03-…`). They are embedded with `<img>` (never inlined) and must explain behaviour, ownership, state, failure or recovery, not decorate. `check_site.py` validates the metadata; the rest is checked by eye at 1440 px, 390 px and in the PDF.
+Teaching SVGs live in `assets/diagrams/` and are named with your area's prefix (for example `l03-…`). They are embedded with `<img>` (never inlined) and must explain behaviour, ownership, state, failure or recovery, not decorate. `check_site.py` validates the metadata; the rest is checked by eye at 1440 px, 390 px, 320 px and in the PDF.
 
 - **Canvas:** `viewBox` 640 wide (or 960 wide for `course-diagram--wide`), height at most 1.4 × width, an opaque white background rectangle, and the same integer `width` and `height` on the `<img>` as in the `viewBox`.
 - **Metadata:** root `xmlns="http://www.w3.org/2000/svg"`, `role="img"`, `aria-labelledby` naming the ids of a direct-child `<title>` and `<desc>`, a space-separated `viewBox`. No `&nbsp;` or other HTML entities (escape `&` as `&amp;`); no external fonts, CSS, images or scripts.
@@ -304,7 +369,7 @@ A minimal diagram that passes `check_site.py` (verified):
 
 ### Print and the course PDF
 
-`build_pdf.py` prints every sidebar page on A4 with backgrounds, after opening every `<details>`; the print rules live at the end of `custom.scss`. When you add a component, decide what it does in print and check the PDF.
+`build_pdf.py` prints every sidebar page on A4 with backgrounds, after opening every `<details>`. Check the log and bookmarks for 37 distinct chapters in sidebar order, including collapsed children (not 37 physical pages). Check traces, diagrams and open answers at each shelf transition; the print rules live at the end of `custom.scss`. When you add a component, decide what it does in print and check the PDF.
 
 - Body text is 10.5 pt and code 8.75 pt; code wraps instead of scrolling, and tables lose their scroll regions. Tables never turn into cards in print (the cards and the unbreakable code tokens are screen-only).
 - Hidden in print: the sidebar, header, search, "On this page", heading anchors, copy buttons, the page navigation line, the pager, the home board and the next meeting's row marker, stepper buttons, `.screen-only` text, and the text version after a figure (the figure itself prints). `.print-only` text appears.

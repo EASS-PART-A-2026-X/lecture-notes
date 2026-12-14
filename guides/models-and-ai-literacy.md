@@ -2,17 +2,37 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Student setup](student-setup.md) · [Agent-driven engineering](agent-driven-development.md) · [Lecture 6](../lectures/06-pydantic-ai-agents.md)
+[Course home](../README.md) · [Reference card](reference-card.md) · [Lecture 6](../lectures/06-pydantic-ai-agents.md)
 
-You are learning how to judge a model for a task. No particular provider, paid plan, or live model call is required. Read in three passes:
+**Which model did I change?**
+
+<figure class="lesson-trace">
+  <figcaption>From an edit to a user request</figcaption>
+  <ol>
+    <li>Your coding assistant suggests an edit.</li>
+    <li>You review and commit the code.</li>
+    <li>The running app calls its configured model.</li>
+  </ol>
+</figure>
+
+Your editor uses model A. Recipe Box uses model B.
+
+**Predict first:** Switch only the editor to model C. What can change: the suggested code, the app's model or its cost per request?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Only the suggestions. The editor setting controls your coding assistant. At request time, `ai-service` still uses model B as set by `AI_MODEL`, with its own provider and credentials. The editor switch changes neither that setting nor the app's cost per request.
+
+</details>
+
+Use this guide to judge a model for a task. No particular provider, paid plan, or live model call is required. For installation, see [Student setup](student-setup.md). Read in three passes:
 
 | When | Sections | Time (estimate) |
 |---|---|---|
 | **Week 1 core** | [Learning checkpoint](#learning-checkpoint), [Six things to distinguish](#six-things-to-distinguish), [What a model can and cannot establish](#what-a-model-can-and-cannot-establish), [Tokens, context, memory, and retrieval](#tokens-context-memory-and-retrieval), [Use AI to learn](#use-ai-to-learn) | about 25 min |
 | **Week 6** (Lecture 6) | [Choose by the task](#choose-by-the-task), [A dated model landscape](#a-dated-model-landscape), [Cost, latency, and local models](#cost-latency-and-local-models) | about 15 min |
 | **Week 9** (Lecture 9) | [A visual data lifecycle](#a-visual-data-lifecycle), [A small comparison exercise](#a-small-comparison-exercise) | about 30 min |
-
-For the mechanics behind these choices, read [Local inference and transformers](local-inference.md): tokens, prefill and decode, memory, and how to point your AI service at a local model. Local serving and [agent sandboxing](agent-sandboxes.md) solve different problems.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -38,15 +58,6 @@ By the end of the week 1 core, you should be able to:
 - Name which layer (editor or chat product, coding harness, model, provider, application framework, your application) is responsible for a behavior, and who controls it.
 - Explain why a valid structure, a correct meaning and a permitted operation are three separate checks.
 - Turn a model's catalogue name into an `AI_MODEL` value, and check that the model is still supported before you rely on it (week 6).
-
-**Predict first:** you switch your coding assistant to a newer model. Which of these change: (a) the code your assistant proposes, (b) the model Recipe Box's `ai-service` calls at request time, (c) what your product's users cost you per request?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-Only (a). The assistant's model is part of your **coding harness** at development time. `ai-service` uses whatever `AI_MODEL` says, through its own provider and key, at request time, so (b) and (c) are unchanged. The two meet only through the code you review and commit.
-
-</details>
 
 ## Six things to distinguish
 
@@ -93,6 +104,10 @@ A subscription belongs to a product and account. An API key belongs to a provide
 
 Check the actual settings or run metadata. A model's answer to "which model are you?" is not authoritative account or deployment information.
 
+**Explain after:** Cover the diagram. Which settings would you inspect to identify each model, and why can't the editor's picker tell you which model handled a user request?
+
+Local serving decides where the model runs, not what the coding tool can touch. Check [permissions before your first session](student-setup.md#permissions-privacy-and-cost); the [sandbox comparison](optional-depth.md#agent-sandboxes) is optional.
+
 ## What a model can and cannot establish
 
 *Week 1 core.*
@@ -131,6 +146,8 @@ Pydantic validation helps with the first and selected business rules. It does no
 - **Fine-tuning:** additional model training for a defined behavior or task. It is outside the required course project; start with a clear task, useful context, tools, and evaluations.
 
 Provide a small relevant context pack: outcome, constraints, exact failure, relevant code/schema, and verification command. Ask the assistant to retrieve more only when needed. Preserve durable decisions in the repository, rather than depending on a long chat to remember them.
+
+**Go deeper (optional):** [Local inference](optional-depth.md#local-inference) traces tokens, prefill, decode and memory use.
 
 ## A visual data lifecycle
 
@@ -200,7 +217,7 @@ A model that gives a better explanation may be worse at obeying a narrow JSON co
 
 An exact conversion or access rule belongs in code. A finite-label judgment may fit a decision model. Extracting an arbitrary title and ingredient list requires generating values; a typed schema constrains the result but does not turn it into a narrow classifier. A mixed design routes only the cases that need generation or deeper reasoning, and defers when its policy cannot accept a result.
 
-“System 1 / System 2” is useful shorthand for quick judgment versus deliberation, not an API guarantee or literal model anatomy. Compare the task's correctness and resource use. Start with [Lecture 6's design exercise](../lectures/06-pydantic-ai-agents.md#code-a-quick-decision-or-deeper-reasoning); consult the optional [decision guide](model-apis-and-decisions.md#system-1-and-system-2-a-useful-analogy-with-limits) for provider controls and examples. Lecture 9 supplies the measurement and release decision.
+“System 1 / System 2” is useful shorthand for quick judgment versus deliberation, not an API guarantee or literal model anatomy. Compare the task's correctness and resource use. Start with [Lecture 6's design exercise](../lectures/06-pydantic-ai-agents.md#code-a-quick-decision-or-deeper-reasoning); consult the optional [decision guide](optional-depth.md#model-apis-and-decisions) for provider controls and examples. Lecture 9 supplies the measurement and release decision.
 
 ## A dated model landscape
 
@@ -214,7 +231,7 @@ An exact conversion or access rule belongs in code. A finite-label judgment may 
 | [Anthropic](https://platform.claude.com/docs/en/models/overview) | Claude Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5 | `claude-fable-5-1`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` | `anthropic:` | Long-horizon reasoning/coding versus speed and throughput |
 | [Google](https://ai.google.dev/gemini-api/docs/models) | Gemini 4 Argon, Gemini 3.8 Flash, Gemini 3.5 Flash-Lite | `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` | `google:` | Reasoning, agent work, and lower-latency/high-throughput tasks |
 | [Z.ai](https://docs.z.ai/guides/llm/glm-5.3) | GLM-5.3; consult the catalogue for other GLM variants | `glm-5.3` | not used in this course | Coding/agent work, text-only versus multimodal support, and Coding Plan/API distinctions |
-| [Ollama](https://ollama.com/library/qwen2.5) (local) | Qwen2.5 7B, an Apache-2.0 model with tool support | `qwen2.5:7b` (a tag on your machine) | `ollama:` | Free and private on your laptop, slower, and more format failures; see [Use a local model](local-inference.md#use-a-local-model-in-your-ai-service) |
+| [Ollama](https://ollama.com/library/qwen2.5) (local) | Qwen2.5 7B, an Apache-2.0 model with tool support | `qwen2.5:7b` (a tag on your machine) | `ollama:` | Free and private on your laptop, slower, and more format failures; see [Use a local model](optional-depth.md#local-inference) |
 
 The vendors' role descriptions are starting hypotheses. Only your measurements establish suitability for your product. A model available through an API may be absent from a chat plan or an editor. An automatic router may select a model without exposing an exact ID; record that limitation rather than inventing one.
 
@@ -256,7 +273,7 @@ At the hypothetical rates above, one retry raises the cost of that extraction by
 
 Measure latency too: the time to first visible output and the time to a usable completed result can differ. Streaming may improve perceived responsiveness without shortening total work. For extraction, the UI should not treat partial JSON as a validated final record.
 
-A local model through [Ollama](https://ollama.com/download) is optional. **No Ollama account is needed for this course.** Use a local model tag (one without a `-cloud` suffix); you can set `OLLAMA_NO_CLOUD=1` to switch Ollama's cloud features off ([Ollama FAQ](https://docs.ollama.com/faq), checked 17 October 2026). On Linux, if nothing answers on port 11434, start the server with `ollama serve`. Available RAM, model size, quantization, and CPU/GPU support affect whether it runs usefully. Local execution is not automatically faster or equally capable. Check that the selected model supports the tool/output behavior your agent requires: [Use a local model in your AI service](local-inference.md#use-a-local-model-in-your-ai-service) gives a tested default tag and the exact settings, and [Lecture 6's model table](../lectures/06-pydantic-ai-agents.md#choosing-a-model-with-ai_model) shows the `AI_MODEL` values.
+A local model through [Ollama](https://ollama.com/download) is optional. **No Ollama account is needed for this course.** Use a local model tag (one without a `-cloud` suffix); you can set `OLLAMA_NO_CLOUD=1` to switch Ollama's cloud features off ([Ollama FAQ](https://docs.ollama.com/faq), checked 17 October 2026). On Linux, if nothing answers on port 11434, start the server with `ollama serve`. Available RAM, model size, quantization, and CPU/GPU support affect whether it runs usefully. Local execution is not automatically faster or equally capable. Check that the selected model supports the tool/output behavior your agent requires: [Use a local model in your AI service](optional-depth.md#local-inference) gives a tested default tag and the exact settings, and [Lecture 6's model table](../lectures/06-pydantic-ai-agents.md#choosing-a-model-with-ai_model) shows the `AI_MODEL` values.
 
 Open weights describe access to model weights under a license; they do not imply unrestricted use, open training data, or local processing in every product that offers that model. Check the actual host and license.
 
@@ -342,9 +359,11 @@ Use a **predict → ask → run → explain** cycle:
 - Run the command/test and compare the observation with both predictions.
 - Explain the result without reading the assistant's prose.
 
-For debugging, provide the smallest reproduction and a hypothesis. For design, ask for tradeoffs and failure cases. For tests, decide the acceptance criteria yourself. For upstream work, follow the project's policy and write maintainer-facing text yourself.
+For debugging, provide the smallest reproduction and a hypothesis. For design, ask for tradeoffs and failure cases. For tests, decide the acceptance criteria yourself. Before starting upstream work, read the project's CONTRIBUTING guide and AI policy. Follow them and [write all maintainer-facing text yourself](assignments-and-rules.md#contribution-etiquette).
 
-An assistant can translate an explanation into a language that helps you learn. Keep identifiers, commands, exact errors, and API field names unchanged so you can reproduce the behavior and discuss it individually.
+An assistant can translate an explanation into a language that helps you learn. Keep identifiers, commands, exact errors, and API field names unchanged so you can reproduce the behavior and [explain your work individually](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
+
+**Go deeper (optional):** [Agent-driven engineering](optional-depth.md#agent-driven-development) applies this cycle to one change.
 
 ## Quick quiz
 

@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Lecture 7](../lectures/07-third-service-contracts.md) · [Manifests, skills and evals](engineering-contracts.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Release rehearsal](#run-the-release-rehearsal)
 
-**A visual review for Lectures 3 and 7–10; optional depth.** Use it with your existing product; it adds no framework and no assignment. Follow one successful request, predict how it fails, and collect evidence at the right boundary. The diagrams describe Recipe Box's Streamlit route; a React browser client has a different first HTTP hop.
+*Optional · not graded* — **Can you still add a recipe by hand during an AI outage?**
 
-**Reading route by lecture.** Read only your lecture's row. Everything else on this page can wait until that lecture.
+<figure class="lesson-trace">
+  <figcaption>Two ways to create a recipe</figcaption>
+  <ol>
+    <li>You paste text or fill in a form.</li>
+    <li>The backend sends pasted text to AI.</li>
+    <li>The backend saves the accepted recipe.</li>
+  </ol>
+</figure>
+
+With all three services running, a paste and a manual save each return `201 Created`.
+
+**Predict first:** Only `ai-service` stops. Who answers the frontend, with which status for each path? Which recipe gets saved?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+For a paste, the **backend** returns `503 {"detail":"AI service unavailable"}` and writes nothing: extraction fails before `save` runs. Manual creation skips extraction and saves one row. Ordinary CRUD still works. In the course run on 18 October 2026, with `ai-service` stopped, `POST /recipes/from-text` returned `503` and a hand-written `POST /recipes` returned `201 Created` in the same second. The [release rehearsal](#run-the-release-rehearsal) repeats this check.
+
+</details>
+
+**For Lectures 3 and 7–10.** Follow one request in your product, predict a failure and collect evidence. No new framework or assignment. The diagrams follow Recipe Box's Streamlit route; a React browser client has a different first HTTP hop.
+
+**Reading route by lecture.** Find your week in the [learning map](learning-map.md), then read only the matching row below.
 
 | Lecture | Read | Check yourself | Time (estimate) |
 |---|---|---|---|
@@ -55,20 +77,11 @@
 
 </details>
 
-**Predict first:** the AI service is stopped and you click **Paste a recipe**. Which process answers the frontend, with which status code, and is a recipe written? Can you still add a recipe by hand?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-The **backend** answers, with `503 {"detail":"AI service unavailable"}`, and no recipe is written: the call to the AI service fails before `save` runs. Ordinary CRUD still works. In the course run on 18 October 2026, with `ai-service` stopped, `POST /recipes/from-text` returned `503` and a hand-written `POST /recipes` returned `201 Created` in the same second. The [release rehearsal](#run-the-release-rehearsal) repeats this check.
-
-</details>
-
 ## Specify the user outcome
 
 **User story:** paste recipe text, obtain one accepted recipe, and see it after restarting the application. If extraction fails before saving, show an actionable error and keep existing recipes usable.
 
-Write the contract before asking a coding agent to implement it:
+Write the [contract](engineering-contracts.md) before asking a coding agent to implement it:
 
 | Obligation | Observable check |
 |---|---|
@@ -431,7 +444,9 @@ Then check persistence and the outage path, replacing `4` with your returned `id
 
 Redact keys and personal data from anything you paste.
 
-**Explain it individually:** trace one request without an assistant; name the authoritative write, the earliest rejecting boundary, one unproven property, and the evidence that would close that gap. Ask a reviewer to propose one counterexample, reproduce it if valid, and revise the implementation or contract accordingly.
+**Explain after:** Without an assistant, trace both paths to the first rejection or the database write. Which two checks show that the paste saved nothing and manual creation still worked? Why isn't a `503` alone enough?
+
+Name one unproven property and the evidence that would close that gap. Ask a reviewer for a counterexample, reproduce it if valid, and revise the implementation or contract accordingly.
 
 ## Reproduce the integrated reference
 

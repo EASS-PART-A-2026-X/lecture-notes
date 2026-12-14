@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 3](03-persistence-and-first-pr.md) · [Next: Lecture 5 →](05-frontend-reliability-testing.md)
 
+**Who sends the API call?**
+
+<figure class="lesson-trace">
+  <figcaption>One click on Save</figcaption>
+  <ol>
+    <li>The browser sends the click.</li>
+    <li>Streamlit calls the backend.</li>
+    <li>The backend saves the edit.</li>
+  </ol>
+</figure>
+
+With Streamlit, `PATCH /recipes/2` appears in the backend log but not in the browser’s Network tab.
+
+**Predict first:** With browser-side React instead, where will you see the same successful PATCH?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+In both places. React’s JavaScript runs in the browser, so the browser sends the PATCH itself. In Streamlit, Python on the frontend server sent it.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 9 November 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** your first working end-to-end user flow in the browser
-> - **Goals:** trace a click to the backend and back, explain reruns and stable keys, and show validation feedback in words ([details](#learning-checkpoint))
-> - **Prerequisites:** your Lecture 3 backend answers `curl -s http://localhost:8000/recipes` with its seed rows; repair: [Lecture 3 completion check](03-persistence-and-first-pr.md#completion-check)
-> - **Product milestone:** EX1 is due tonight, 23:59; if EX1 is unfinished, submit it first
-> - **Time:** prerequisite check and warm-up about 15 min; lab about 2 h in and after class (estimates)
-> - **Done when:** a classmate completes list, add, edit and delete on your page in under a minute, and your `frontend/` is committed with `uv run ruff check .` clean
+> - **You leave with:** four working browser flows
+> - **Goals:** [Trace a click, explain reruns and show validation feedback](#learning-checkpoint)
+> - **Prerequisites:** `curl -s http://localhost:8000/recipes` returns seed rows; repair: [Lecture 3 completion check](03-persistence-and-first-pr.md#completion-check)
+> - **Product milestone:** EX1 is due tonight at 23:59; submit it first if unfinished
+> - **Time:** about 15 min for checks and warm-up; about 2 h for the lab in and after class (estimates)
+> - **Done when:** a classmate lists, adds, edits and deletes in under a minute; `frontend/` is committed and `uv run ruff check .` is clean
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,9 +58,11 @@
 
 ## Mission
 
-So far only `curl` and `/docs` can use your product. Today it gets a face: a Streamlit page where a person lists, adds, edits and deletes records, each click traveling browser → frontend → backend → SQLite. The win: on a screen share, a classmate tells you what to click and completes all four flows in under a minute, with no terminal.
+Build a Streamlit page so people can use your API without a terminal. On a screen share, let a classmate direct you through list, add, edit and delete in under a minute. Reload to check the saved changes.
 
-> **Note:** EX1 (backend) is due tonight at 23:59 Israel time. Its requirements are in the README's [assignments table](../README.md#assignments-and-deadlines).
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
+
+> **Note:** [EX1 (backend)](../guides/assignments-and-rules.md#ex1) is [due tonight at 23:59 Israel time](../README.md#assignments-and-deadlines).
 
 ## Before you start
 
@@ -98,18 +122,16 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+- Trace a click through the browser, Streamlit server, HTTP client, backend and database.
+- Explain reruns, stable widget keys, session state and refreshing data after writes.
+- Show validation feedback while the backend decides what to accept.
 
-- Trace a click through browser, Streamlit server, HTTP client, backend, and database.
-- Explain reruns, stable widget keys, session state, and why a write needs fresh displayed data.
-- Show validation feedback while preserving the backend as the authority for accepted input.
-
-**Predict first:** Where does the HTTP request originate in Streamlit, and how would that change with browser-side React?
+**Predict first:** On your laptop, curl can list recipes. Does that mean React at `http://localhost:5173` can read that reply from port 8000?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-In Streamlit, the **frontend server** sends it: your Python in `api.py` runs inside the Streamlit process, and the browser only exchanges clicks and page updates with that process over a websocket. With React, your JavaScript runs **in the user's browser**, so the browser itself sends the request. The backend must then be reachable from the user's machine, and it must allow the frontend's origin with CORS. The first figure in Concepts shows both.
+No. Different ports mean different origins. The browser lets JavaScript read that cross-origin reply only if the backend allows the frontend’s origin through CORS. Neither curl nor Streamlit’s server-side Python faces that browser check.
 
 </details>
 
@@ -128,13 +150,15 @@ In Streamlit, the **frontend server** sends it: your Python in `api.py` runs ins
 
 </details>
 
-**Bridge if needed:** [HTTP, JSON, and contracts](../guides/engineering-foundations.md#http-json-and-contracts) for requests and status codes; [Files, environments, and processes](../guides/engineering-foundations.md#files-environments-and-processes) for "which process runs this code?".
+**Bridge if needed:** [HTTP, JSON, and contracts](../guides/engineering-foundations.md#http-json-and-contracts) · [Files, environments, and processes](../guides/engineering-foundations.md#files-environments-and-processes)
 
 ## Concepts
 
 ### Where the frontend sits
 
-The frontend is its own process and reaches data **only** through the backend's API, never the database (README [product requirements](../README.md#three-service-product-requirements)). With Streamlit, your Python runs on the Streamlit server and the browser only draws the result, so the HTTP calls to the backend come from the server, not the browser. The browser and the Streamlit server talk over a **websocket**, a long-lived two-way connection that carries clicks one way and page updates the other.
+Streamlit runs your Python in a separate frontend process. The browser sends clicks and receives page updates over a **websocket**, a long-lived two-way connection. When you save a recipe, `api.py` on the Streamlit server sends the edit to FastAPI.
+
+If the backend runs on the same laptop as Streamlit, `localhost:8000` works from Streamlit. Give that URL to React running in a classmate’s browser and it points to **their** machine. The caller determines what `localhost` means. In either design, the [frontend uses only the backend API](../guides/assignments-and-rules.md#three-service-product-requirements), never the database.
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Who sends the HTTP request, scroll horizontally">
@@ -350,7 +374,7 @@ Streamlit's calls are server-side Python, so the Streamlit version needs no CORS
 <details markdown="1">
 <summary>What a strong answer mentions</summary>
 
-A concrete need and a concrete cost. For example: "Streamlit, because the product is forms and lists used by one person at a time, and all our code stays in Python; we accept less control over layout." Weak answers only say a framework is "easier" or "popular". Formative only: the README's requirement is a browser frontend of any of the allowed kinds.
+A concrete need and a concrete cost. For example: "Streamlit, because the product is forms and lists used by one person at a time, and all our code stays in Python; we accept less control over layout." Weak answers only say a framework is "easier" or "popular". Formative only: the requirement is a browser frontend of any of the allowed kinds.
 
 </details>
 
@@ -375,7 +399,7 @@ Without `plain()`: **Spicy** in bold, then "soup"; the stars disappear. With it:
 
 The instructor builds the Recipe Box frontend next to the Lecture 3 backend.
 
-**1. Scaffold the project** (from the repository root). *Make the smallest change.*
+**1. Scaffold the project** (from the repository root). *Make the smallest change.* Expect a separate `frontend/` project with its own dependencies.
 
 ```bash
 uv init --app --no-package --python 3.14 frontend
@@ -386,7 +410,7 @@ rm main.py
 mkdir .streamlit
 ```
 
-**2. Streamlit settings.** *Make the smallest change.*
+**2. Streamlit settings.** *Make the smallest change.* At startup, expect only a local URL, not a "Network URL".
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">frontend/.streamlit/config.toml</span></figcaption>
@@ -467,7 +491,7 @@ def delete_recipe(recipe_id: int) -> None:
 
 </details>
 
-**4. The page, part 1: the helpers.** *Make the smallest change.*
+**4. The page, part 1: the helpers.** *Make the smallest change.* Look for literal user text, a one-time notice and readable validation errors.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Partial file</span> <span class="file-example-path">frontend/streamlit_app.py</span></figcaption>
@@ -546,7 +570,7 @@ def recipe_fields(key: str, recipe: dict | None = None) -> dict:
 
 </figure>
 
-**6. Part 3: the page itself.** *Make the smallest change.*
+**6. Part 3: the page itself.** *Make the smallest change.* After each successful write, expect a fresh list and a confirmation.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Partial file</span> <span class="file-example-path">frontend/streamlit_app.py</span></figcaption>
@@ -597,7 +621,7 @@ with add, st.form("add", clear_on_submit=True):
 
 </figure>
 
-**7. Run both services**, each in its own terminal. *Observe the real result.*
+**7. Run both services**, each in its own terminal. *Observe the real result.* Expect FastAPI on port 8000 and Streamlit on 8501.
 
 ```bash
 cd backend
@@ -674,7 +698,7 @@ Build the same four flows for **your own domain**. Plan your time:
 - **Before Lecture 5:** steps 7–9
 - **Extension (optional):** the [Stretch goals](#stretch-goals), once the completion check passes
 
-> **EX2 progress:** the four flows you build today are the "core flows" of EX2 (due Mon 30 Nov 2026, 23:59); Lecture 5 adds the error states and the automated flow. See the README's [assignments table](../README.md#assignments-and-deadlines).
+> **EX2 progress:** These are the four [core flows for EX2](../guides/assignments-and-rules.md#ex2), [due Mon 30 Nov 2026, 23:59 Israel time](../README.md#assignments-and-deadlines). Lecture 5 adds error states and an automated flow.
 
 Run every command from `frontend/` unless a step says otherwise.
 
@@ -709,7 +733,7 @@ Run every command from `frontend/` unless a step says otherwise.
 
 ## Break it on purpose
 
-For each drill: predict, run it, then explain the result in one sentence before you open the answer. Automated UI tests arrive in Lecture 5 (AppTest); until then, keep each drill as a manual check in your README.
+Use disposable records. Predict each symptom, run the drill and explain the result in one sentence before opening the answer. Restore the code and rerun. Keep each manual check in your README until automated UI tests arrive in Lecture 5 (AppTest).
 
 1. **Contract drift.** In `recipe_fields`, rename the `"minutes"` key to `"time"`, then add a recipe. Predict the message.
 
@@ -762,7 +786,7 @@ Bonus preview: stop the backend and reload the page. You get a traceback ending 
 
 ## Open-source track
 
-This week you keep PR #1 alive. The etiquette rules are in the README's [contribution etiquette](../README.md#contribution-etiquette). In the commands below, replace `NUMBER` with your PR's number and `OWNER/REPO` with the upstream repository.
+**Follow up on PR #1** using the [contribution rules](../guides/assignments-and-rules.md#contribution-etiquette). Substitute your PR number for `NUMBER` and upstream for `OWNER/REPO`:
 
 ```bash
 gh pr checks NUMBER --repo OWNER/REPO
@@ -770,16 +794,16 @@ gh pr view NUMBER --repo OWNER/REPO --comments
 gh search prs --author=@me --state=open
 ```
 
-- **CI is red?** Read the failing job, reproduce it locally, fix it on the **same branch** and push; the PR updates itself. Never open a second PR for one change.
-- **A review arrived?** Reply in your own words: thank the reviewer, answer every point, say what changed in which commit, ask when unclear. If you disagree, explain once with evidence, then accept the maintainers' decision.
-- **Silence?** Wait at least a week (or what CONTRIBUTING says), then post one polite follow-up. Meanwhile, start scouting the issue for PR #2, which should be opened by [Lecture 6](06-pydantic-ai-agents.md). On the day you open it, check again that the repository still has more than 10,000 stars ([qualifying repositories](../README.md#qualifying-repositories)).
+- **Red CI?** Read the failing job, reproduce locally, fix on the **same branch** and push to update the PR. Don’t open another.
+- **Review?** Write your own reply. Thank the reviewer, address every point, identify the commit for each change and ask about unclear points. If you disagree, explain once with evidence, then respect the decision.
+- **Silence?** Wait at least a week (or as CONTRIBUTING directs), then send one polite follow-up. Meanwhile, find an issue for PR #2. Open it by [Lecture 6](06-pydantic-ai-agents.md), rechecking for more than 10,000 stars on opening day.
 
 ## Working with AI assistants
 
-- **Generate from the contract, not from memory.** Paste `api.py` and your backend's schema (`curl -s localhost:8000/openapi.json`) and state the rules: all HTTP in `api.py`, `st.form` with keys from ids, `plain()` on user text in labels and messages, `width="stretch"`, 422 details in words.
-- **Explain before fixing.** When the list does not refresh, ask the assistant to explain the cause in terms of the rerun model, and check the explanation against Streamlit's [main concepts](https://docs.streamlit.io/get-started/fundamentals/main-concepts) before accepting a fix.
+- **Work from the contract.** Supply `api.py` and the schema (`curl -s localhost:8000/openapi.json`). Keep HTTP in `api.py`, use `st.form` with id-based keys, `plain()` on user text in labels and messages, `width="stretch"` and 422 details in words.
+- **Explain before fixing.** For a stale list, ask how reruns caused it. Check the explanation against Streamlit's [main concepts](https://docs.streamlit.io/get-started/fundamentals/main-concepts) before accepting a fix.
 
-A bounded work order for this week (the field names are the course's [one work-order template](../guides/agent-driven-development.md#one-work-order-template)):
+Try this work order by hand or with an assistant:
 
 ```text
 Outcome:      each recipe's expander label also shows its tags, e.g.
@@ -794,9 +818,9 @@ Acceptance:   before the change, the Hummus label has no tags (write this check
 Stop:         if the change seems to need a backend edit or a new dependency
 ```
 
-Read the diff (`git diff frontend/streamlit_app.py`) before you run anything, then run the verify commands yourself. Add one line to your README's AI-use note ([what it must contain](../README.md#working-method-ai-use-assessment-and-reproducibility)): the tool, what it changed, and how you checked it.
+Inspect `git diff frontend/streamlit_app.py` first. Run the verification commands and click through every flow yourself. Log the tool, change and checks in your [README AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
-Verify any assistant-written frontend code by clicking every flow yourself, then run this in `frontend/`; it must print nothing:
+From `frontend/`, this should print nothing:
 
 ```bash
 grep -nE "sqlmodel|sqlite|st\.connection|use_container_width|experimental_" *.py
@@ -804,7 +828,7 @@ grep -nE "sqlmodel|sqlite|st\.connection|use_container_width|experimental_" *.py
 
 `st.connection` is Streamlit's built-in way to open a database, so it would bypass the backend as surely as an `import sqlite3`.
 
-> **Optional:** keep these rules in a `frontend/AGENTS.md` file (or your assistant's equivalent instruction file) so every session starts with them; see the [agent-driven development guide](../guides/agent-driven-development.md#the-development-loop). The `grep` above stays the check: an instruction file is a request, not a guarantee.
+> **Optional:** Save these rules in `frontend/AGENTS.md` or your assistant's equivalent for future sessions ([work orders and review](../guides/optional-depth.md#agent-driven-development)). Instructions don’t enforce themselves; keep the `grep` check.
 
 **Spot the outdated suggestion:**
 
@@ -826,9 +850,11 @@ With both terminals running, open `http://localhost:8501`. Run the commands from
 | <code>grep -nE "sqlmodel&#124;sqlite&#124;st\.connection" *.py</code> prints nothing | empty output | [One module owns HTTP](#one-module-owns-http) |
 | `uv run ruff check . && uv run ruff format --check .` | `All checks passed!` and `… files already formatted` | run `uv run ruff format .`, then fix what `ruff check` reports |
 | `git status` is clean and `git log --oneline -1` shows your frontend commit | the commit hash | [Hands-on lab](#hands-on-lab) step 9 |
-| EX1 is submitted through the submission channel provided by the instructor | your submission confirmation | [Assignments and deadlines](../README.md#assignments-and-deadlines) |
+| EX1 is submitted through the submission channel provided by the instructor | your submission confirmation | [Submission instructions](../guides/assignments-and-rules.md#assignments-and-deadlines) |
 
 **Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+
+**Explain after:** From memory, trace Save in Streamlit and browser-side React. Whose `localhost` does each use? When does the browser enforce cross-origin rules, and what would you see in the Network tab?
 
 ## Quick quiz
 
@@ -894,6 +920,9 @@ Either choice can be defended; the reasoning matters. Keeping it: it answers at 
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>Extend the browser interface</summary>
+
 Optional, once the four flows work and the completion check passes.
 
 - **Keep the user's input when a save fails** (after lab step 7). With `clear_on_submit=True`, a submit that the backend rejects still empties the form. Drop it, build the add form's widget keys from a counter in `st.session_state` (`f"add-{version}"`), and increase the counter after a successful save so Streamlit draws fresh, empty widgets. Check it in a real browser: AppTest does not reproduce `clear_on_submit`. If you adopt versioned keys, Lecture 5's tests must find widgets by label instead of key, for example `next(w for w in at.text_input if w.label == "Title")`.
@@ -902,6 +931,8 @@ Optional, once the four flows work and the completion check passes.
 
 - **Two UIs, one API** (if you are considering React for EX2). Build a minimal React and Vite page that lists the same records, with the CORS setting above. Create in one UI and watch it appear in the other.
 - **Search that scales** (once your list may exceed one page). Add a `q` query parameter to the backend's list endpoint, with a test, and a search box that sends it. Filtering only in the frontend breaks once pagination kicks in.
+
+</details>
 
 ## Common pitfalls
 
@@ -918,6 +949,9 @@ Optional, once the four flows work and the completion check passes.
 
 ## Instructor notes
 
+<details markdown="1">
+<summary>Teaching sequence and timing</summary>
+
 Suggested flow (minutes are estimates; if time runs short, keep steps 2, 3, 5 and 7 and assign the rest as reading):
 
 1. EX1 check-in (5 min): collect blockers (restart test, Dockerfile) for after class.
@@ -932,6 +966,8 @@ Suggested flow (minutes are estimates; if time runs short, keep steps 2, 3, 5 an
 10. Exit ticket (2 min): "In your product, which process sends the HTTP request to the backend, and which one checks the title last?" Quiz Q1–Q6 for self-study; Q3 needs the Network-tab demo.
 
 Emphasize: the frontend talks only to the API, the whole script reruns, keys come from ids, user text is shown as text. Students get stuck on field names drifting from the backend, keys inside loops, a backend that is not running (or on another port), and success messages that vanish without `st.session_state`.
+
+</details>
 
 ## Read more
 

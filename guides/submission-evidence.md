@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home and deadlines](../README.md#assignments-and-deadlines) · [Learning map](learning-map.md) · [Student setup](student-setup.md) · [Final rehearsal](../lectures/11-13-clinics-and-demos.md#grader-style-self-check)
+[Course home](../README.md) · [Reference card](reference-card.md) · [Final rehearsal](../lectures/11-13-clinics-and-demos.md#grader-style-self-check)
 
-**Use before EX1, EX2 and EX3.** This guide organizes the existing requirements into a review route. It adds no assignment, grading weights, required platform, or new deadline. The [course guide](../README.md) remains authoritative. Recipe Box is the worked example; demonstrate the equivalent behavior in your own domain.
+**Does a green health check prove your record survived a restart?**
 
-**Your destination:** submit the product repository under **`EASS-PART-A-2026-X/<your-product>`** through the instructor's submission channel. Keep the same repository for all three assignments. Confirm that graders can open it and clone it using their own accounts. A private repository URL alone does not establish access.
+<figure class="lesson-trace">
+  <figcaption>One record across a restart</figcaption>
+  <ol>
+    <li>Create a recipe.</li>
+    <li>Restart the backend.</li>
+    <li>Read the same ID.</li>
+  </ol>
+</figure>
+
+After restart, `GET /recipes/7` returns the soup you created.
+
+**Predict first:** Replace only that read with `GET /health`. It returns `200`. Can you still say the soup survived?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. Even a backend with an empty database can answer that health check. It shows reachability; reading back the same ID and fields shows what survived this restart.
+
+</details>
+
+**Use before EX1, EX2 and EX3.** Rehearse the [learning map](learning-map.md) checkpoints in your own domain, using Recipe Box as an example. See [Assignments and rules](assignments-and-rules.md#assignments-and-deadlines) for what to submit and [Home](../README.md#assignments-and-deadlines) for deadlines. This guide adds no assignment, grading weights, required platform or deadline.
+
+**Your destination:** submit the same **`EASS-PART-A-2026-X/<your-product>`** repository URL through the instructor's submission channel for all three assignments. Confirm that graders can open it and clone it using their own accounts. A private URL alone does not establish access. For account or invitation problems, see [Student setup](student-setup.md).
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -40,7 +62,7 @@ Do not paste credentials, `.env`, database contents, private records, or full as
 
 ## EX1: the backend
 
-**Due Monday 9 November 2026, 23:59 Israel time.** Follow the [assignment definition](../README.md#assignments-and-deadlines) and [Lecture 3 completion check](../lectures/03-persistence-and-first-pr.md#completion-check).
+**Due Monday 9 November 2026, 23:59 Israel time.** Follow the [EX1 requirements](assignments-and-rules.md#ex1) and [Lecture 3 completion check](../lectures/03-persistence-and-first-pr.md#completion-check).
 
 | Existing requirement | Show the behavior | Explain the boundary |
 |---|---|---|
@@ -52,9 +74,11 @@ Do not paste credentials, `.env`, database contents, private records, or full as
 
 **Worked annotation:** “`POST /recipes` returns 201 and the record can be fetched after restart” supports creation and durability. “`GET /health` returns 200” supports reachability; it does not prove CRUD or persistence. A screenshot of `/docs` is useful orientation, not evidence that every operation works.
 
+**Explain after:** Without your notes, name the ID and fields you saw after restart. Why would a green health check alone miss a lost record?
+
 ## EX2: the browser and backend
 
-**Due Monday 30 November 2026, 23:59 Israel time.** Follow [Lecture 5's completion check](../lectures/05-frontend-reliability-testing.md#completion-check). EX2 extends EX1; the AI service is part of EX3.
+**Due Monday 30 November 2026, 23:59 Israel time.** Follow [Lecture 5's completion check](../lectures/05-frontend-reliability-testing.md#completion-check). [EX2](assignments-and-rules.md#ex2) extends EX1; the AI service is part of EX3.
 
 | Existing requirement | Show the behavior | Explain the boundary |
 |---|---|---|
@@ -67,7 +91,7 @@ Do not paste credentials, `.env`, database contents, private records, or full as
 
 ## EX3: the complete product
 
-**Due Monday 11 January 2027, 23:59 Israel time**, together with the open-source evidence. Use the [full rehearsal](../lectures/11-13-clinics-and-demos.md#demo-rehearsal-checklist) for commands and the [final-demo requirements](../lectures/11-13-clinics-and-demos.md#what-you-bring-2) for the release tag and demonstration.
+**Due Monday 11 January 2027, 23:59 Israel time**, together with the [open-source evidence](assignments-and-rules.md#open-source-contribution-rule-and-evidence). Check the [EX3 requirements](assignments-and-rules.md#ex3). Use the [full rehearsal](../lectures/11-13-clinics-and-demos.md#demo-rehearsal-checklist) for commands and the [final-demo requirements](../lectures/11-13-clinics-and-demos.md#what-you-bring-2) for the release tag and demonstration.
 
 | Existing requirement | Show the behavior | Explain the boundary |
 |---|---|---|
@@ -78,10 +102,10 @@ Do not paste credentials, `.env`, database contents, private records, or full as
 | Small AI evaluation dataset and results | Show the cases, expected behavior, model/configuration, date and results | Which outcomes are schema checks, domain quality, or control-flow checks? |
 | Live demo and short runbook | Follow the clean-clone demonstration, including one failure and recovery | How do restart, reset, rollback and restore differ? |
 | Recorded product demo in spoken English | Link a playable ~5-minute screen recording from your README; narrate the real browser, three-service AI flow, persistence, fault/recovery, and final CI/evaluation evidence | Which real behaviors are observed? Can each partner explain their own work in English? |
-| Individual understanding and AI-use note | Explain your own changes and how you verified assistant help | Which part did you personally inspect or test? |
-| Three qualifying merged upstream PRs per student | Complete the [seven-field evidence table](../README.md#evidence-table) and check each merge | Why does a PR in the course organization not satisfy the upstream rule? |
+| Individual understanding and [AI-use note](assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility) | Explain your own changes and how you verified assistant help | Which part did you personally inspect or test? |
+| Three qualifying merged upstream PRs per student | Complete the [seven-field evidence table](assignments-and-rules.md#evidence-table) and check each merge | Why does a PR in the course organization not satisfy the upstream rule? |
 
-The [recorded video requirements](../README.md#ex3-recorded-demo-in-english-required) are mandatory for EX3; both partners narrate a meaningful part if working as a pair. The [FactoryOps extension](../README.md#optional-factoryops-and-the-metamachine) is optional and does not replace any required service, test, live demo or open-source contribution.
+The [recorded video requirements](assignments-and-rules.md#ex3-recorded-demo-in-english-required) are mandatory for EX3; both partners narrate a meaningful part if working as a pair. The [FactoryOps extension](optional-depth.md#factoryops-metamachine) is optional and does not replace any required service, test, live demo or open-source contribution.
 
 Real-model instructions remain separate and optional. Deterministic substitutes keep automated tests free and repeatable; their passing results do not measure a real model's quality. If an evaluation uses canned outputs or a fake model, label that condition. Record unavailable measurements as unknown.
 
@@ -99,6 +123,9 @@ The notes below are original examples of **reasoning**, not real test results or
 **Five-minute rehearsal:** a partner picks one submitted commit. Explain a request, a state change and one failure without an assistant. Then run the check you named. If the explanation and the observation disagree, repair the understanding or the implementation before presenting it.
 
 ## A student setup pilot
+
+<details markdown="1">
+<summary>Instructor pilot: check setup and grader access with volunteers</summary>
 
 **Instructor release check; not an extra student assignment.** The website, reference stack and PDF have automated checks. Those do not prove that a new student's invitation, laptop, campus network or grader permissions work. Use this checklist with volunteers; do not describe the pilot as passed until someone performs it.
 
@@ -121,5 +148,7 @@ First blocker and the instruction that needs repair:
 ```
 
 No pilot measurements or student-access results are asserted by publishing this guide. The existing [weekly learning map](learning-map.md#the-class-by-class-path) is the starting route; adjust teaching pace from observations, while preserving the published requirements and deadlines.
+
+</details>
 
 <!-- {% endraw %} -->

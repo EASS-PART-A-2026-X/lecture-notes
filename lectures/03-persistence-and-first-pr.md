@@ -3,15 +3,38 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 2](02-http-fastapi-pydantic.md) · [Next: Lecture 4 →](04-browser-frontend.md)
 
+**Does an assigned ID prove a save?**
+
+<figure class="lesson-trace">
+  <figcaption>One SQLite row</figcaption>
+  <ol>
+    <li>Add Falafel to the session.</li>
+    <li>Flush to get an ID.</li>
+    <li>Commit the change.</li>
+    <li>Reopen the database.</li>
+  </ol>
+</figure>
+
+After a commit, reopening the same file shows Falafel.
+
+**Predict first:** Skip only the commit. Is Falafel still there after you close the session and reopen the file?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. A flush sends the insert and gets an ID. Closing without committing rolls back that change. List the recipes in a new session: Falafel is missing.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 2 November 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** a backend whose data survives restarts, locally and in Docker, and your first upstream PR opened
-> - **Goals:** trace a request to a committed row, swap the storage without touching the contract, and tell a seed, a migration, a volume and a backup apart ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 2 works (`uv run pytest` prints `10 passed`) and `docker run --rm hello-world` prints a greeting; repair: [Lecture 2 completion check](02-http-fastapi-pydantic.md#completion-check) and [Containers in one page](../guides/engineering-foundations.md#containers-in-one-page)
-> - **Product milestone:** EX1 due next Monday, 9 Nov 2026, 23:59: today's persistence, Dockerfile and README instructions complete it
-> - **Time:** prerequisite check about 10 min before class; lab about 3 h after class, plus the upstream PR (estimate)
-> - **Done when:** `uv run pytest` prints `12 passed` for the demo, and a record survives `docker rm -f backend` plus a new `docker run` with the same volume
+> - **You leave with:** persistent data locally and in Docker; PR #1 open upstream
+> - **Goals:** [Change storage without changing the API](#learning-checkpoint)
+> - **Prerequisites:** `uv run pytest` shows `10 passed` (demo); `docker run --rm hello-world` prints a greeting; repair: [Lecture 2](02-http-fastapi-pydantic.md#completion-check) · [Containers](../guides/engineering-foundations.md#containers-in-one-page)
+> - **Product milestone:** Persistence, Dockerfile and README instructions complete EX1 (due next Monday, 9 Nov 2026, 23:59)
+> - **Time:** about 10 min for checks before class; about 3 h for the lab afterwards, plus the upstream PR (estimates)
+> - **Done when:** `uv run pytest` shows `12 passed` (demo); a record survives `docker rm -f backend` and a new `docker run` with the same volume
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +59,9 @@
 
 ## Mission
 
-Restart your Lecture 2 API and every record is gone. Today you give it a real memory, SQLite through SQLModel, without changing the HTTP contract or `tests/test_recipes.py`. Then you ship it as a Docker image whose data survives the container being deleted. Upstream, last week's issue becomes a reproduced bug, a focused change and an opened PR.
+Replace the in-memory store with SQLite through SQLModel. Keep the HTTP contract and `tests/test_recipes.py` unchanged. Read back a recipe after a restart and after replacing the Docker container. Upstream, reproduce last week’s issue and open a focused PR.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -78,26 +103,24 @@ Each tool appears in today's demo code. Say what it does *here*, then check.
 
 </details>
 
-**Explain after:** why would `from app.db import engine` in `main.py` make the restart test write to the real `data/app.db`? Answer it after demo step 5 (the [Investigate](#live-demo) prompt there has a model answer).
+After demo step 5, explain why `from app.db import engine` in `main.py` would make the restart test write to the real `data/app.db`. The [Investigate prompt](#live-demo) has a model answer.
 
 </details>
 
-**Professional practice:** [Explore authorization and concurrent edits at the storage boundary](../guides/industry-studio.md#lab-private-records-and-concurrent-edits) in the industry studio. This optional activity deepens today's checkpoint without changing the assignment.
+**Go deeper (optional):** After the checkpoint, explore [authorization and concurrent edits](../guides/optional-depth.md#industry-studio) at the storage boundary.
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+- Trace a request through its session to a committed row.
+- Change storage without changing the API contract or its tests.
+- Distinguish an idempotent seed, a schema migration, a persistent volume and a backup.
 
-- Trace one request through its session to a committed row, and explain what survives a restart.
-- Change persistence while preserving the API contract and its existing tests.
-- Distinguish an idempotent seed, a schema migration, a persistent volume, and a backup.
-
-**Predict first:** Why can a response look correct after `flush()` yet fail the restart test without `commit()`?
+**Predict first:** After restarting, you see all three starter recipes. Does that prove the server reopened your old database?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-`flush()` sends the `INSERT` inside a transaction that is still open. The database assigns the `id`, and the same session can read its own unfinished row, so the `201` body looks perfect. When the session closes without `commit()`, SQLAlchemy sends `ROLLBACK` and the row never reaches the file. The restart test starts a second "process" on the same file and finds only the seed rows. [Unit of work](#unit-of-work-add-flush-commit) shows the exact SQL.
+No. Startup can seed a fresh database with the same three recipes. Look for a recipe you added yourself. Even a `201` with an id only shows what the writing session saw; check for a [committed insert](#unit-of-work-add-flush-commit) by reading from a new session.
 
 </details>
 
@@ -122,7 +145,9 @@ By the end, you should be able to:
 
 ### Same contract, new storage
 
-Routes keep their URLs, bodies and status codes; only the storage behind them changes, so last week's tests must pass untouched. The figure is the map for the whole lecture: the production path on the left, the two test paths on the right, and what survives which event.
+Lecture 2’s dict disappears with the process. SQLite keeps committed rows in a file. Save Falafel, restart the app on that file and the list still includes Falafel. Point it at a fresh file instead and you see only the starter recipes. The rule: commit the change **and** keep the file.
+
+Routes keep their URLs, bodies and status codes, so last week's tests must pass untouched. Follow the production path on the left of the figure and the two test paths on the right.
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Where Recipe Box state lives diagram, scroll horizontally">
@@ -397,7 +422,7 @@ class RecipePublic(RecipeBase):
 
 </figure>
 
-**2. Engine and session dependency.** *Make the smallest change.*
+**2. Engine and session dependency.** *Make the smallest change.* Look for one shared engine and a session that closes after each request.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">backend/app/db.py</span></figcaption>
@@ -612,7 +637,7 @@ def client(session: Session) -> Iterator[TestClient]:
 
 </figure>
 
-A new test starts the app twice on one file, and the seed test also checks every seed row against the POST rules:
+The restart test should find Falafel alongside exactly one set of seed rows after starting the app twice on one file. The seed test checks every row against the POST rules:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">backend/tests/test_restart.py</span></figcaption>
@@ -719,7 +744,7 @@ Neither. SQLite accepts the row (verified). Only the rules from [Drill 4](#break
 
 > **Watch out:** SQLite ignores the 200 in `VARCHAR(200)`; here it enforces only `NOT NULL` and the primary key ([SQLite datatypes](https://www.sqlite.org/datatype3.html), checked 17 October 2026). The length and range limits live in Pydantic, which is why only the backend may write this file.
 
-**7. Dockerfile.** *Make the smallest change.* `backend/Dockerfile` (the `# syntax` line must stay first):
+**7. Dockerfile.** *Make the smallest change.* Expect a non-root server that can write to `/app/data`. In `backend/Dockerfile`, the `# syntax` line must stay first:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -781,7 +806,7 @@ CMD ["fastapi", "run", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
 
 **8. Build, run, delete, run again.** *Observe the real result.* **Stop `fastapi dev` first (Ctrl+C).** If it still holds port 8000, `docker run` cannot publish the port, and your `curl` silently reaches the dev server and its own `data/app.db` instead of the container: every check below would pass without Docker.
 
-From `backend/`, one line at a time:
+From `backend/`, run one line at a time. Look for `backend Up`, a healthy response, Falafel in the new container’s list and uid 10001:
 
 ```bash
 docker build -t recipe-box-backend .
@@ -870,7 +895,7 @@ Commands run from `backend/`.
 
 6. Check that your Lecture 1 `.gitignore` covers `data/` and `*.db`, then create a record with `uv run fastapi dev`, restart and confirm it is still there.
 7. Stop `fastapi dev` (Ctrl+C). Add the `Dockerfile` and `.dockerignore`. **Checkpoint:** `docker ps --filter name=backend --format '{{.Names}} {{.Status}}'` shows `Up`, and a record survives the build, `rm`, run sequence from demo step 8.
-8. Put setup, run and test commands (local and Docker) in your README, as EX1 requires ([assignments](../README.md#assignments-and-deadlines)). Document the one setting: `DATABASE_URL` (default `sqlite:///./data/app.db`) in the README and as a line in `.env.example`.
+8. Put [EX1’s setup, run and test commands](../guides/assignments-and-rules.md#ex1) (local and Docker) in your product README. Document `DATABASE_URL` (default `sqlite:///./data/app.db`) there and as a line in `.env.example`.
 
 **Extension (optional):**
 
@@ -881,13 +906,13 @@ Commands run from `backend/`.
    uv run python -m sqlite3 backup.db "SELECT id, title FROM recipe ORDER BY id;"
    ```
 
-   Expected: your rows, for example `(1, 'Shakshuka')`, `(2, 'Hummus')`, `(3, 'Lentil soup')`. In Docker, run the same Python inside the container with `docker exec backend python -c "…"`, writing to `/app/data/backup.db`, then copy it out with `docker cp backend:/app/data/backup.db ./backup.db`. Delete `backup.db` afterwards, or keep it outside the repository. A full restore rehearsal is in [Evolve data without losing it](../guides/industry-studio.md#evolve-data-without-losing-it).
+   Expected: your rows, for example `(1, 'Shakshuka')`, `(2, 'Hummus')`, `(3, 'Lentil soup')`. In Docker, run the same Python inside the container with `docker exec backend python -c "…"`, writing to `/app/data/backup.db`, then copy it out with `docker cp backend:/app/data/backup.db ./backup.db`. Delete `backup.db` afterwards, or keep it outside the repository. For a full restore rehearsal, see [Evolve data without losing it](../guides/optional-depth.md#industry-studio).
 
-> **EX1 progress:** after step 8 your backend meets every EX1 item in the [README](../README.md#assignments-and-deadlines): CRUD with Pydantic validation, persistent data, tests, a backend Dockerfile, and setup, run and test instructions. Before 9 Nov, a classmate follows your README from a clean clone and reports where they got stuck.
+> **EX1 progress:** Step 8 completes [EX1](../guides/assignments-and-rules.md#ex1): CRUD with Pydantic validation, persistence, tests, a backend Dockerfile and setup, run and test instructions. Before 9 Nov, have a classmate follow your README from a clean clone and report any blockers. [Check the deadline](../README.md#assignments-and-deadlines).
 
 ## Break it on purpose
 
-Make it fail, read the exact error, explain, fix, keep a test that catches it. For each drill, predict first, then run, then open the answer.
+Predict each failure, run the drill, then open the answer. Explain the exact error, restore working code and rerun. Keep a test that catches the failure.
 
 **Drill 1 · The seed that lies.** Build `SEED_RECIPES = [Recipe.model_validate(row) for row in SEED]` once at module level and call `session.add_all(SEED_RECIPES)` in `seed_if_empty`. Predict what `uv run pytest -k idempotent` prints, and then the full `uv run pytest`.
 
@@ -916,14 +941,12 @@ Only the seed rows: the record was written to the deleted container's own layer.
 
 </details>
 
-**Drill 4 (optional) · The row that breaks the list.** With `uv run fastapi dev` running, write a row that skips Pydantic, from `backend/` in a second terminal:
+**Drill 4 (optional) · The row that breaks the list.** Use a disposable demo database. With `uv run fastapi dev` running, predict the status line and where the explanation will appear. From `backend/` in a second terminal, write a row that skips Pydantic:
 
 ```bash
 uv run python -m sqlite3 data/app.db "INSERT INTO recipe (title, minutes, servings, ingredients, tags) VALUES ('Toast', 0, 1, '', '');"
 curl -sS -i localhost:8000/recipes
 ```
-
-Predict the status line, and where the explanation will appear.
 
 **Debug log:** before you open the answer, write the first three lines of a [debug log](../guides/engineering-foundations.md#debug-with-a-hypothesis): the symptom (exact output), the smallest reproduction, and one hypothesis.
 
@@ -938,9 +961,9 @@ Fix: `uv run python -m sqlite3 data/app.db "DELETE FROM recipe WHERE minutes < 1
 
 ## Open-source track
 
-Last week's issue becomes PR #1. The rules live in the README's [open-source section](../README.md#open-source-contribution-rule-and-evidence) and [contribution etiquette](../README.md#contribution-etiquette).
+**Open PR #1** for last week's issue. Check the [upstream rules](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence) before starting.
 
-1. **Re-check first.** Re-read CONTRIBUTING and the AI-use policy, look for duplicate work, and **on the day you open the PR** re-check and save a dated star snapshot (stars are measured when the PR is opened); it is PR #1's star evidence:
+1. **Re-check first.** Re-read CONTRIBUTING and the AI policy. Check for duplicates. **On opening day**, verify more than 10,000 stars and save a dated snapshot:
 
    ```bash
    gh repo view OWNER/REPO --json stargazerCount,licenseInfo,pushedAt,isFork
@@ -948,11 +971,11 @@ Last week's issue becomes PR #1. The rules live in the README's [open-source sec
    gh pr list --repo OWNER/REPO --state all --search "words from the issue"
    ```
 
-2. **Reproduce it.** Write a minimal reproduction: versions, smallest steps, expected versus actual; for a docs fix, what the page says versus what the code does. Cannot reproduce it? Say so on the issue.
-3. **Investigate before you edit** (about 20 minutes; the method, with a worked example, is in [Read an unfamiliar repository](../guides/industry-studio.md#read-an-unfamiliar-repository)):
-   - Find the real check commands: CONTRIBUTING's development-setup section, and the `run:` lines in `.github/workflows/*.yml`, which are what CI actually executes.
+2. **Reproduce it.** Record versions, minimal steps and expected versus actual behavior. For docs, compare the page with the code. Can't reproduce? Say so on the issue.
+3. **Investigate before you edit** (about 20 min; [optional worked example: read an unfamiliar repository](../guides/optional-depth.md#industry-studio)):
+   - Compare setup commands in CONTRIBUTING with what CI runs (`run:` lines in `.github/workflows/*.yml`).
    - Find the code: `git grep -n "exact error text"`, then `git log --oneline -5 -- path/to/file` to see who changed it recently and why.
-   - Run one existing test for that module **before** you edit, so you know the suite works on your machine.
+   - Run an existing test for the module **before** editing to check your setup.
 4. **Make one focused change** on a fresh branch of your fork, started from the current upstream code, in the project's style:
 
    ```bash
@@ -964,9 +987,9 @@ Last week's issue becomes PR #1. The rules live in the README's [open-source sec
 
    `gh repo fork --clone` adds the original repository as the `upstream` remote. If CONTRIBUTING names another base branch (for example `develop`), start from `upstream/develop` instead and add `--base develop` to `gh pr create`.
 5. **Run the project's own checks** as CONTRIBUTING describes; add a test if the project expects one.
-6. **Commit and open the PR.** Follow the project's commit style (`git commit -s` if it requires a DCO, Developer Certificate of Origin, sign-off). Run `git push -u origin fix/short-description`, then `gh pr create --web`, which targets the upstream repository, and fill in its template in the browser.
-7. **Write the description yourself.** Without a template, use four headings: *What* (one or two sentences), *Why* (link the issue; "Fixes #123" only if fully resolved), *How I verified* (commands and results) and *Notes for reviewers* (open questions; AI-use disclosure if the project asks). Keep it short, specific and checkable, never claiming more than the diff shows.
-8. **Record it** in your [evidence table](../README.md#evidence-table). Opened is a checkpoint; only a merge counts.
+6. **Commit and open the PR.** Follow the project's commit style (`git commit -s` for a required DCO, Developer Certificate of Origin, sign-off). Run `git push -u origin fix/short-description`, then `gh pr create --web` targeting upstream. Fill in the template in the browser.
+7. **Write the description yourself.** Without a template, use *What* (one or two sentences), *Why* (link the issue; "Fixes #123" only if fully resolved), *How I verified* (commands and results) and *Notes for reviewers* (open questions; AI-use disclosure if requested). Claim only what the diff shows.
+8. **Record it** in your product README’s evidence table. Opening is a checkpoint; only a qualifying merge counts.
 
 **If you are blocked:**
 
@@ -980,7 +1003,7 @@ Last week's issue becomes PR #1. The rules live in the README's [open-source sec
 
 ## Working with AI assistants
 
-- **Contract-preserving refactor.** Give the assistant a work order in the course's [one template](../guides/agent-driven-development.md#one-work-order-template):
+- **Contract-preserving refactor.** Use this work order by hand or with an assistant ([optional template](../guides/optional-depth.md#agent-driven-development)):
 
   ```text
   Outcome:      storage moves to SQLModel + SQLite; every URL, body and status code stays the same
@@ -992,10 +1015,10 @@ Last week's issue becomes PR #1. The rules live in the README's [open-source sec
   Stop:         if any test in tests/test_recipes.py would need an edit, stop and report why
   ```
 
-  Read the diff yourself before running it, then run the verify command.
-- **Make the test prove something.** Ask for a restart test, then mutate the code: `session.commit()` becomes `session.flush()`. A test that stays green under that mutation proves nothing (demo step 5 shows the expected result).
-- **Open source.** An assistant may explain unfamiliar code; you reproduce, run the checks and write every maintainer-facing word, within the project's AI policy.
-- **AI-use note.** Add one line to your README's AI-use note for today: the tool, what it drafted, and the checks you ran (for example, the flush mutation).
+  Inspect the diff, then run both checks yourself.
+- **Check the restart test.** Ask for a restart test, then replace `session.commit()` with `session.flush()`. It must fail (demo step 5). Restore `commit()` and rerun.
+- **Open source.** If upstream policy allows, an assistant can explain code. You reproduce, run checks and write every maintainer-facing word yourself.
+- **[README AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).** Record the tool, draft and checks (such as the flush mutation).
 
 **Spot the outdated or unpinned suggestion:**
 
@@ -1029,10 +1052,12 @@ Expected: `12 passed` for the demo (your own count for your domain), `All checks
 | `docker ps` shows `backend Up`, and `docker exec backend id` shows uid 10001 | Both outputs | [Common pitfalls](#common-pitfalls) · [Containers in one page](../guides/engineering-foundations.md#containers-in-one-page) |
 | A record survives `docker rm -f backend` plus a new `docker run` with the same volume | `curl` output before and after | [Drill 3](#break-it-on-purpose) · [Where data lives](#where-data-lives) |
 | `git status` shows no `.db` file and no `data/` folder | `git status` output | [Where data lives](#where-data-lives) |
-| README has EX1's setup, run and test commands (local and Docker), and documents `DATABASE_URL` | README on GitHub | [Lab step 8](#hands-on-lab) · [Assignments](../README.md#assignments-and-deadlines) |
+| README has EX1's setup, run and test commands (local and Docker), and documents `DATABASE_URL` | README on GitHub | [Lab step 8](#hands-on-lab) · [EX1 requirements](../guides/assignments-and-rules.md#ex1) |
 | PR #1 is open upstream and listed in your evidence table | PR link and star snapshot | [Open-source track](#open-source-track) |
 
 **Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+
+**Explain after:** Without looking at the code, explain why a response can include an ID for a row that disappears. Which restart test catches it, and what must the second run find?
 
 ## Quick quiz
 
@@ -1108,6 +1133,9 @@ It is the live copy, not a second one. `docker volume rm`, a bad migration, or a
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>After EX1: try a migration or a second table</summary>
+
 Optional, once the required path works; do them after EX1 is submitted.
 
 - **Migrations with Alembic (after EX1).** `uv add alembic` and `uv run alembic init -t pyproject migrations`. In `migrations/env.py`, import `app.models`, set `target_metadata = SQLModel.metadata`, take the URL from `app.db.DATABASE_URL`, and pass `render_as_batch=True` to both `context.configure(...)` calls. Then `uv run alembic revision --autogenerate -m "create recipe table"` and `uv run alembic upgrade head`. Verified traps:
@@ -1120,6 +1148,8 @@ Optional, once the required path works; do them after EX1 is submitted.
   > **Simpler is enough:** for EX1, `create_all` plus a disposable demo database is fine. Reach for Alembic when a schema change must keep real data.
 
 - **A second table** for your domain; decide what `DELETE` does to its children.
+
+</details>
 
 ## Common pitfalls
 
@@ -1135,6 +1165,9 @@ Optional, once the required path works; do them after EX1 is submitted.
 - **`GET /recipes` returns 500 after you edited the database by hand** → a row breaks a Pydantic limit that SQLite does not enforce → read the server log ([Drill 4](#break-it-on-purpose)), delete or fix the row, and let only the backend write the file.
 
 ## Instructor notes
+
+<details markdown="1">
+<summary>Teaching sequence and timing</summary>
 
 Suggested flow, with a minute budget per segment (estimates):
 
@@ -1153,6 +1186,8 @@ Suggested flow, with a minute budget per segment (estimates):
 
 Emphasize: the contract is unchanged, table models do not validate, seeds are input too, and only a volume survives `docker rm`. Students get stuck on routes still calling the old store, the wrong working directory, the port clash with a running dev server (a false pass), and which tests to change (only `conftest.py`). For heavy upstream suites, running the relevant subset is fine when CONTRIBUTING allows it.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [SQLModel: Test Applications with FastAPI and SQLModel](https://sqlmodel.tiangolo.com/tutorial/fastapi/tests/). Read with two questions: why does the in-memory engine need `StaticPool`, and where is the dependency override cleared?
@@ -1165,7 +1200,7 @@ Emphasize: the contract is unchanged, table models do not validate, seeds are in
 - [uv: using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/)
 - [Docker: volumes](https://docs.docker.com/engine/storage/volumes/)
 - [GitHub: creating a pull request from a fork](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork)
-- Course sites that teach SQL, storage and software design in more depth: [Further study](../guides/further-study.md)
+- Course sites that teach SQL, storage and software design in more depth: [Further study](../guides/optional-depth.md#further-study)
 
 ---
 

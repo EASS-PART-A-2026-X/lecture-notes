@@ -2,7 +2,29 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Local inference](local-inference.md) · [Agent sandboxes](agent-sandboxes.md) · [AI systems Part 3](ai-systems-03-environments-state-roadmap.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Game lab](#game-control-and-observation-design)
+
+*Optional · not graded* — **Is a game agent necessarily reading pixels?**
+
+<figure class="lesson-trace">
+  <figcaption>One move</figcaption>
+  <ol>
+    <li>The game updates positions.</li>
+    <li>Code builds an observation.</li>
+    <li>The model scores actions.</li>
+  </ol>
+</figure>
+
+A game frame shows a target to the ship's right. The agent chooses `right`.
+
+**Predict first:** Replace the frame with positions alone: ship at `50`, target at `80`, no shot. Does the agent need pixels to choose the same move?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. The target is to the right of the ship because `80 > 50`. Code can read positions from game state, and the model can score a few labels without generating a sentence. To find out how it chose, inspect the input, allowed actions and execution path.
+
+</details>
 
 > **Optional; not graded:** a connected demonstration class after Lectures 6–9. The full route is about three hours, including a break; a shorter route is about 90 minutes. Both are estimates. It adds no meeting, deadline, paid account, model download, GPU, or assessment requirement. The required product still uses FastAPI, Pydantic, Pydantic AI, and Docker, with the backend owning persistence and calling the third application service over HTTP.
 
@@ -38,15 +60,6 @@
 **You will be able to:** distinguish weights, model architecture, inference engine, agent loop, tools, and execution environment; explain one prediction and the state it reuses; repair a small program against fixed criteria; and identify which observations establish execution, authorization, or correctness.
 
 **Before you start:** read Python functions and tests, use a terminal, and trace a request through the course's frontend → backend → AI service. Repair a gap with [engineering foundations](engineering-foundations.md), [local inference](local-inference.md), or [Lecture 6](../lectures/06-pydantic-ai-agents.md). Deep assembly knowledge is unnecessary.
-
-**Predict first:** a browser displays an AI-controlled game. Is the model necessarily reading pixels? Is it necessarily generating a sentence before every action?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-Neither follows from the display. The application can read game state and turn geometry into a short observation. The model can score a few action labels rather than generate a sentence. Inspect the actual observation, action vocabulary, and execution path.
-
-</details>
 
 ## Choose a teaching route
 
@@ -257,7 +270,9 @@ python3 assets/labs/weights-to-work/policy_experiment.py evaluate \
 
 Hold the policy, cases, model, settings, output schema, and batching choice fixed. Compare overall rule agreement, threat-case agreement, invalid/missing output, and measured latency. The exact hand-coded baseline scores 12/12 by construction of this small contract; model scores must be measured.
 
-**Explain after:** would plain code be preferable for this fully specified controller? What extra uncertainty or task richness would justify adding a model? Connect to [model APIs and decisions](model-apis-and-decisions.md).
+**Explain after:** Why doesn't a correct move prove the model saw pixels? Find the functions in `policy_experiment.py` that build the two observations and check the proposed action against the rule.
+
+Would plain code be preferable for this fully specified controller? What extra uncertainty or task richness would justify adding a model? Connect to [model APIs and decisions](model-apis-and-decisions.md).
 
 ## Linux is an execution environment
 

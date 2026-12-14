@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-labelledby="t d">
+  <title id="t">The model proposes, code decides</title>
+  <desc id="d">Send the prompt and history to the model. Code checks its proposal. Code runs a permitted tool and adds the result to history, or adds feedback for a retry if a check fails and retries remain. An accepted output ends the run with a typed result, not a guarantee of truth. Exhausted retries or an unhandled error stop the run. The model neither runs tools nor saves data.</desc>
+  <defs>
+    <marker id="flow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#1d4e89"/>
+    </marker>
+    <marker id="proposal" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#22616b"/>
+    </marker>
+    <marker id="retry" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#7d4f0b"/>
+    </marker>
+    <marker id="accept" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#2a6a47"/>
+    </marker>
+    <marker id="failure" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#9b2c2c"/>
+    </marker>
+  </defs>
+  <rect width="640" height="400" fill="#ffffff"/>
+  <!-- A 480-unit grid keeps 24-unit labels at 14.4 px when the plate is 288 px wide. -->
+  <g transform="scale(1.33333333)" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" font-size="24" fill="#0f1e3a" stroke-width="2.5" text-anchor="middle">
+    <g fill="#f7f5ef">
+      <rect x="6" y="8" width="119" height="60" rx="6" stroke="#1d4e89"/>
+      <rect x="176" y="8" width="86" height="60" rx="6" stroke="#22616b"/>
+      <rect x="376" y="8" width="98" height="60" rx="6" stroke="#1d4e89"/>
+      <rect x="8" y="182" width="174" height="48" rx="6" stroke="#2a6a47"/>
+      <rect x="8" y="244" width="174" height="48" rx="6" stroke="#9b2c2c"/>
+    </g>
+    <g fill="none" stroke="#1d4e89">
+      <path d="M126 50 H173" marker-end="url(#flow)"/>
+      <path d="M263 50 H373" stroke="#22616b" marker-end="url(#proposal)"/>
+      <path d="M425 69 V258"/>
+      <path d="M425 113 H87 Q81 113 81 107 V71" marker-end="url(#flow)"/>
+      <path d="M425 165 H45 Q39 165 39 159 V71" stroke="#7d4f0b" marker-end="url(#retry)"/>
+      <path d="M425 211 H185" stroke="#2a6a47" marker-end="url(#accept)"/>
+      <path d="M425 258 V267 Q425 273 419 273 H185" stroke="#9b2c2c" marker-end="url(#failure)"/>
+    </g>
+    <text x="66" y="33" font-weight="700">Prompt +<tspan x="66" dy="26">history</tspan></text>
+    <text x="151" y="38">ask</text>
+    <text x="219" y="46" font-weight="700">Model</text>
+    <text x="319" y="38">proposes</text>
+    <text x="425" y="33" font-weight="700">Code<tspan x="425" dy="26">checks</tspan></text>
+
+    <text x="253" y="103">run allowed tool, add result</text>
+    <text x="232" y="155">invalid + retry left: add feedback</text>
+
+    <text x="304" y="201">accept</text>
+    <text x="95" y="214" font-weight="700">Typed result</text>
+    <text x="304" y="263">out of retries or error</text>
+    <text x="95" y="276" font-weight="700">Stop</text>
+  </g>
+</svg>
