@@ -3,15 +3,44 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 6](06-pydantic-ai-agents.md) · [Next: Lecture 8 →](08-docker-compose.md)
 
+**When may a paste become a row?**
+
+<figure class="course-diagram course-diagram--first">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Request and save path">
+    <img src="../assets/diagrams/request-flow-first.svg" alt="The backend checks the AI service's proposed recipe before committing it." width="640" height="400">
+  </div>
+  <figcaption>Follow the candidate back to the backend in the <a href="../assets/diagrams/request-flow-first.svg">full-size diagram</a>.</figcaption>
+</figure>
+
+<details markdown="1">
+<summary>Text version of the diagram</summary>
+
+The frontend (port 8501) sends the paste only to the backend (8000). Bad input gets `422`. Otherwise the backend calls the AI service (8001). Unreachable AI means `503`; a malformed candidate means `502`. All three errors prevent a write.
+
+On success, the backend validates the returned candidate against its own rules, commits to its database and replies `201`. Losing that reply cannot undo the commit.
+
+</details>
+
+The AI service returns `200` with a valid recipe (`"minutes": 15`). The backend replies `201`.
+
+**Predict first:** Keep `200` but change `minutes` to `0`. Which status reaches the frontend? Is anything saved?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+`502`, no new row. Even on `200` the backend checks for at least one minute. Reload the list to verify.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 30 November 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** a working frontend → backend → AI service flow, with tests for its failures
-> - **Goals:** say what the service boundary buys and costs; validate both sides of the contract; follow the timeout budget across hops and show that, once the stack is up, an AI outage leaves CRUD usable ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 3's backend suite and Lecture 6's `ai-service` suite pass; repair: [Monoliths, services, and microservices](../guides/engineering-foundations.md#monoliths-services-and-microservices)
-> - **Product milestone:** EX2 due tonight, 23:59; if unfinished, submit it first; today's lab is not part of EX2. The third service called over HTTP is part of EX3 (due Mon 11 Jan 2027, 23:59).
-> - **Time:** prerequisite check about 10 min before class; lab about 2 h after class (estimate)
-> - **Done when:** `uv run pytest` in `backend/` passes (Recipe Box: `22 passed`), and with the AI service stopped a paste shows a calm message while the Recipes tab still works
+> - **You leave with:** a tested frontend → backend → AI service flow
+> - **Goals:** validate both sides; trace timeouts and failures ([details](#learning-checkpoint))
+> - **Prerequisites:** Lecture 3 backend and Lecture 6 AI suites pass. Repair: [Service boundaries](../guides/engineering-foundations.md#monoliths-services-and-microservices)
+> - **Product milestone:** Submit EX2 first (due tonight, 23:59). Today's third service over HTTP is for EX3 (due Mon 11 Jan 2027, 23:59), not EX2.
+> - **Time:** about 10 min checks before class; about 2 h lab afterwards (estimates)
+> - **Done when:** `uv run pytest` passes in `backend/` (Recipe Box: `22 passed`); with AI stopped, paste shows a friendly message and Recipes still works
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +65,9 @@
 
 ## Mission
 
-Today your three services start talking. A user pastes messy recipe text into the browser. The frontend sends it to the backend, the backend asks the AI service, checks the answer against a contract and saves a clean recipe. Then you unplug the AI service on purpose. The user should see a calm "try again in a minute", not a stack trace or a spinner that never stops.
+Connect the frontend to AI through your backend. Paste a recipe and find the saved row. With AI stopped, the list should still work and paste should show “try again in a minute,” not a stack trace or an endless spinner.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -110,18 +141,18 @@ The test gets the function `install`. It calls `fake_ai(handler)` to choose how 
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+**You will be able to:**
 
-- Explain why this service boundary is useful and which network and operational costs it introduces.
-- Validate the request and response contract, including compatibility and documented failures.
-- Follow the timeout budget across callers and demonstrate that, once the stack is up, an AI outage leaves ordinary CRUD usable.
+- Explain the benefit of a separate process and its network and operating costs.
+- Validate requests, replies and documented failures across contract changes.
+- Trace timeout limits and show ordinary CRUD still works during an AI outage after startup.
 
-**Predict first:** If the caller times out, do you know whether the remote operation completed? What evidence would you seek?
+**Predict:** Can a timeout tell you whether the remote operation finished? Where would you check?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-No. A timeout only means the caller stopped waiting. The AI service may still finish the extraction and spend tokens; if the frontend gives up first, the backend may still save the recipe. Evidence lives on the other side: the AI service's log for the extraction, and the backend's log line plus a `GET /recipes` for the saved row. [Is it safe to repeat?](09-failures-evals-costs.md#is-it-safe-to-repeat) in Lecture 9 turns this into a retry rule.
+No. You know only that the caller stopped waiting. The AI service may still spend tokens; the backend may still save after a frontend timeout. Check the AI log for extraction, the backend log and `GET /recipes` for a save. Lecture 9 turns this into a [retry rule](09-failures-evals-costs.md#is-it-safe-to-repeat).
 
 </details>
 
@@ -146,7 +177,7 @@ No. A timeout only means the caller stopped waiting. The AI service may still fi
 
 ### Why a separate process
 
-Lecture 6 put the agent in its own project; today the backend calls it over HTTP. The process boundary buys you:
+Pasting needs AI, but the backend can list recipes from its own database. After startup, the backend can return `503` for a failed paste and still serve the list. Calling Lecture 6's separate process over HTTP buys you:
 
 - **Independent deploys:** change prompts or providers without redeploying the backend.
 - **Independent scaling:** run more copies of the slow part only.
@@ -210,7 +241,7 @@ Use the [Lecture 6 boundary diagram](06-pydantic-ai-agents.md#one-application-co
 
 An endpoint that accepts an OpenAI-shaped HTTP request has demonstrated transport compatibility for that request. It has not established that your model supports every tool, schema or reasoning option. Keep this uncertainty inside the adapter boundary and translate its failures into your service's declared errors; do not make the backend understand each provider's SDK objects.
 
-**Three-minute check:** name one model change that needs no backend schema migration but still needs re-evaluation, and one schema change that breaks a consumer even if the model becomes more accurate. Use the table above to justify both. The optional [provider examples](../guides/model-apis-and-decisions.md#the-same-task-across-apis) show the wire-level differences; the reference code below still tests your own HTTP boundary offline.
+**Three-minute check:** name one model change that needs no backend schema migration but still needs re-evaluation, and one schema change that breaks a consumer even if the model becomes more accurate. Use the table above to justify both. The optional [provider examples](../guides/optional-depth.md#model-apis-and-decisions) show the wire-level differences; the reference code below still tests your own HTTP boundary offline.
 
 ### Explicit timeouts
 
@@ -243,7 +274,7 @@ Limits: the frontend waits up to 100 s for the backend's reply; the backend wait
 
 </details>
 
-The walkthrough's [Budget time across the whole request](../guides/system-walkthrough.md#budget-time-across-the-whole-request) adds retries and backoff to the same arithmetic.
+The [optional system walkthrough](../guides/optional-depth.md#system-walkthrough) adds retries and backoff to this budget and traces the whole request through validation, commit and failure.
 
 ### Service errors without leaking internals
 
@@ -289,7 +320,7 @@ A failure in steps 1–3 leaves no new recipe. If the reply is lost after step 4
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-Nothing certain. The recipe is stored, but the user saw a timeout. In Recipe Box the frontend says "Your change may have been saved. Reload the page and check before trying again." because a blind retry could save a second copy. [Follow the commit boundary](../guides/system-walkthrough.md#follow-the-commit-boundary) in the walkthrough draws the same line for the whole request.
+Nothing certain. The recipe is stored, but the user saw a timeout. In Recipe Box the frontend says "Your change may have been saved. Reload the page and check before trying again." because a blind retry could save a second copy. The optional [replay and outbox clinic](../guides/optional-depth.md#systems-reasoning) explores repeated requests in a SQLite failure lab.
 
 </details>
 
@@ -297,7 +328,7 @@ Nothing certain. The recipe is stored, but the user saw a timeout. In Recipe Box
 
 The AI service from Lecture 6 stays as it is. All changes are in the backend and the frontend.
 
-**1. The request model.** *State the contract.* Append to `backend/app/models.py` (`ConfigDict`, `Field` and `SQLModel` are already imported there):
+**1. The request model.** *State the contract.* Spaces alone give `422` without a model call. Append to `backend/app/models.py` (`ConfigDict`, `Field` and `SQLModel` are already imported there):
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">backend/app/models.py</span></figcaption>
@@ -314,9 +345,9 @@ class FromTextRequest(SQLModel):
 
 </figure>
 
-`str_strip_whitespace=True` trims the text before the length check, as in Lecture 3's `RecipeCreate`, so a body of spaces is a `422` and never costs a model call.
+`str_strip_whitespace=True` trims before checking length, as in Lecture 3's `RecipeCreate`.
 
-**2. The client.** *Make the smallest change.* The backend now makes outbound HTTP calls, so declare what you import. From `backend/`:
+**2. The client.** *Make the smallest change.* The backend now makes outbound HTTP calls, so `httpx` should appear as a direct dependency. From `backend/`:
 
 ```bash
 uv add httpx
@@ -418,7 +449,7 @@ AIClientDep = Annotated[AIClient, Depends(get_ai_client)]
 
 Point out the **adapter** at the end: the AI service speaks lists, the backend stores newline- and comma-separated strings, and the result is validated again as a `RecipeCreate`. `get_ai_client` is a dependency, like `get_session` in Lecture 3, so tests can swap it.
 
-**3. The route.** *Make the smallest change.* Add it to `backend/app/main.py`, importing `FromTextRequest` from `app.models` and `AIClientDep`, `AIServiceBadOutput` and `AIServiceUnavailable` from `app.ai_client`:
+**3. The route.** *Make the smallest change.* Only valid answers reach `save`. Add the route to `backend/app/main.py`, importing `FromTextRequest` from `app.models` and `AIClientDep`, `AIServiceBadOutput` and `AIServiceUnavailable` from `app.ai_client`:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">backend/app/main.py</span></figcaption>
@@ -635,7 +666,7 @@ Now run `uv run pytest` in `backend/`. With the whole file (the excerpt plus the
 
 </details>
 
-**5. The frontend flow.** *Make the smallest change.* In the Lecture 5 `frontend/api.py`, replace `_friendly` with the complete function below, then add `AI_TIMEOUT` and `create_from_text`. Keep the existing imports, types, exception classes, `_request`, `_json` and CRUD functions; this is a file edit, not a standalone replacement module.
+**5. The frontend flow.** *Make the smallest change.* Users should see a friendly error instead of internal details. In the Lecture 5 `frontend/api.py`, replace `_friendly` with the complete function below, then add `AI_TIMEOUT` and `create_from_text`. Keep the existing imports, types, exception classes, `_request`, `_json` and CRUD functions; this is a file edit, not a standalone replacement module.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Update file</span> <span class="file-example-path">frontend/api.py</span></figcaption>
@@ -672,7 +703,7 @@ def create_from_text(text: str) -> Recipe:
 
 </figure>
 
-In `frontend/streamlit_app.py`, replace the tabs line with the following, then append the form below:
+In `frontend/streamlit_app.py`, replace the tabs line to keep errors visible on the paste tab:
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Update file</span> <span class="file-example-path">frontend/streamlit_app.py</span></figcaption>
@@ -690,6 +721,7 @@ browse, add, paste = st.tabs(
 
 The stable key and `on_change="rerun"` track the selected tab in session state. A failed submission stays on “Paste a recipe”, where the error and the user's text remain visible, instead of returning to the first tab and hiding the message. Switching tabs now reruns the script; the forms still batch input until submission. A successful save announces its result above the tabs; choose “Recipes” to inspect the fresh list. This uses the [Streamlit 1.66 tab-state API](https://docs.streamlit.io/develop/api-reference/layout/st.tabs), checked 18 October 2026.
 
+Append the form. Success names the recipe; failure preserves the paste.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">frontend/streamlit_app.py</span></figcaption>
@@ -715,7 +747,7 @@ The title came from a model, so it goes through Lecture 4's `plain()` like any u
 <details markdown="1">
 <summary>Show the two frontend tests for the new tab</summary>
 
-They use Lecture 5's `backend` fixture and `start_app` helper. Add them to `frontend/tests/test_app.py`:
+Expect three new cases: one success and two parametrized errors. The tests use Lecture 5's `backend` fixture and `start_app` helper. Add them to `frontend/tests/test_app.py`:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Add to file</span> <span class="file-example-path">frontend/tests/test_app.py</span></figcaption>
@@ -767,21 +799,25 @@ def test_paste_shows_ai_errors(backend, status):
 
 </figure>
 
-They add three tests to your frontend suite (one success, two parametrized error cases).
-
 </details>
 
 **6. Run all three**, one terminal each, starting from the repo root. *Observe the real result.*
+
+AI service on 8001:
 
 ```bash
 cd ai-service
 uv run fastapi dev --port 8001
 ```
 
+Backend on 8000:
+
 ```bash
 cd backend
 uv run fastapi dev
 ```
+
+Browser UI on 8501:
 
 ```bash
 cd frontend
@@ -936,7 +972,7 @@ def create_recipe_from_text(body: FromTextRequest, session: db.SessionDep) -> Re
 
 ## Break it on purpose
 
-The loop: make it fail, read the exact error, explain it, fix it, keep a test that catches it.
+Predict the symptom, reproduce it, read the exact error and explain it. Restore the code, rerun the check and keep a test that catches the failure.
 
 **Drill 1: the silent service.** Save this outside your repo and run it with `python3 silent_service.py`:
 
@@ -1010,7 +1046,7 @@ The UI says "The backend failed (500). Check its logs.", curl gets `Internal Ser
 
 ## Open-source track
 
-This week is **review follow-up** on PRs #1 and #2. List them with `gh search prs --author=@me --state=open`, as in [Lecture 5](05-frontend-reliability-testing.md). Then, for each one:
+**Follow up on PRs #1 and #2.** List open PRs with `gh search prs --author=@me --state=open`, as in [Lecture 5](05-frontend-reliability-testing.md). For each:
 
 ```bash
 gh pr checks https://github.com/OWNER/REPO/pull/NUMBER
@@ -1019,13 +1055,13 @@ gh pr view https://github.com/OWNER/REPO/pull/NUMBER --comments
 
 1. Fix failing checks first; maintainers often skip a PR whose CI is red.
 2. Answer every review comment yourself: push the change, or politely explain your alternative.
-3. Silent for a week or more (or what CONTRIBUTING says), and you haven't pinged yet? One short ping, or the channel CONTRIBUTING names.
-4. Pick the issue for PR #3, which you open next week, and reproduce it now. The star rule is checked again on the day you open the PR, so note the repository's current star count but re-check it then.
-5. Update your [evidence table](../README.md#evidence-table). Only [merged PRs count](../README.md#what-counts-as-merged).
+3. Silent for at least a week (or the period CONTRIBUTING specifies)? If you haven't pinged yet, send one short message through the project's preferred channel.
+4. Pick and reproduce the issue for PR #3 now. Note the star count, then re-check it on opening day next week.
+5. Update your [evidence table](../guides/assignments-and-rules.md#evidence-table). Only [merged PRs count](../guides/assignments-and-rules.md#what-counts-as-merged).
 
 ## Working with AI assistants
 
-**Pattern 1: client from a contract.** Give the assistant a bounded work order in the course's [work-order format](../guides/agent-driven-development.md#one-work-order-template):
+**Pattern 1: client from a contract.** Implement this yourself or delegate just this [work order](../guides/optional-depth.md#agent-driven-development):
 
 ```text
 Outcome:      POST /recipes/from-text returns 503 {"detail": "AI service unavailable"}
@@ -1038,7 +1074,7 @@ Acceptance:   test_ai_down_is_503 fails before the change (500 instead of 503)
 Stop:         if a change outside the listed files seems necessary, stop and report
 ```
 
-*Verify:* run your MockTransport tests, then search the diff for `timeout=None`, a bare `except Exception`, and `str(exc)` in a response. Read every `except` line yourself.
+*Verify:* read the diff, especially every `except`. Look for `timeout=None`, a bare `except Exception` or `str(exc)` in a response. Run your MockTransport tests yourself.
 
 **Pattern 2: failure modes first.** "List every way this call can fail, from DNS to a malformed body. For each, give the status my backend should return and one MockTransport test." *Verify:* compare the list with the [error table](#service-errors-without-leaking-internals), then break the code once per test to prove each test can fail.
 
@@ -1048,7 +1084,7 @@ Stop:         if a change outside the listed files seems necessary, stop and rep
 - `httpx.AsyncClient(app=app)`. The `app=` argument was removed in httpx 0.28; use `transport=httpx.ASGITransport(app=app)`.
 - "Just import the agent in the backend." It runs, but it is not a third service.
 
-Note the tools and checks in your [AI-use note](../README.md#working-method-ai-use-assessment-and-reproducibility).
+Record tool, help and checks in your product README's [AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
 ## Completion check
 
@@ -1073,7 +1109,9 @@ Expected: a JSON recipe with an `id`. Stop the AI service and repeat. Expected: 
 | `uv run pytest` in `frontend/` passes, including the paste tests | the terminal output | [Live demo](#live-demo), step 5 |
 | Your README has the contract table, the data flow, the run commands and the snapshot command | the README on GitHub | [Hands-on lab](#hands-on-lab), steps&nbsp;1 and&nbsp;9 |
 
-**Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+**Not yet?** Repair and rerun before the next lab.
+
+**Explain after:** From memory, why does a malformed `200` give `502` but a refused connection give `503`? Who commits a valid recipe? How can you check after a lost reply?
 
 ## Quick quiz
 
@@ -1135,6 +1173,9 @@ Strong (purpose and the failure it prevents): "It is the one place that turns an
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>Trace requests, share a client or evolve the contract</summary>
+
 Optional, after the completion check passes and EX2 is submitted.
 
 - **Trace IDs:** generate an `X-Request-ID` in the backend, forward it, and log it in both services. Sensible once you debug across two terminals.
@@ -1142,6 +1183,8 @@ Optional, after the completion check passes and EX2 is submitted.
 - **Async client:** `httpx.AsyncClient` and an `async def` route, with the same tests passing. A waiting request then holds no worker thread. **Simpler is enough:** explicit timeouts already bound the threads a slow AI service can hold.
 - **Version the contract:** serve `/v2/extract` with one renamed field, keep `/extract`, then migrate the backend.
 - **Snapshot in CI:** after Lecture 10, add a CI step that regenerates `ai_openapi.json` and runs `git diff --exit-code backend/tests/ai_openapi.json`, so a stale snapshot fails the build.
+
+</details>
 
 ## Common pitfalls
 
@@ -1154,6 +1197,9 @@ Optional, after the completion check passes and EX2 is submitted.
 - **"The backend did not answer in time. Your change may have been saved."** on a paste → the browser gave up first: the frontend's timeout is shorter than the backend's, or the backend has none → keep `AI_TIMEOUT` longer than the backend's read timeout, and never use `httpx.Timeout(None)`.
 
 ## Instructor notes
+
+<details markdown="1">
+<summary>Teaching plan, timing and exit ticket</summary>
 
 Suggested flow, with a minute budget (estimate):
 
@@ -1172,6 +1218,8 @@ Suggested flow, with a minute budget (estimate):
 
 Emphasize that the backend validates the AI service's *response*. Students get stuck on overrides leaking between tests (a missing `.clear()`), on an empty `ai_openapi.json`, and are tempted to put `str(exc)` in `detail`.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [HTTPX: timeouts](https://www.python-httpx.org/advanced/timeouts/). Read it with two questions: (1) which of the four limits would fire if the AI service accepted the connection and never answered? (2) what does `timeout=None` mean, and why is it never right for a call to another service?
@@ -1181,9 +1229,7 @@ Emphasize that the backend validates the AI service's *response*. Students get s
 - [HTTPX: transports, including MockTransport](https://www.python-httpx.org/advanced/transports/)
 - [FastAPI: handling errors](https://fastapi.tiangolo.com/tutorial/handling-errors/) and [testing dependencies with overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/)
 - [MDN: 502 Bad Gateway](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502) and [503 Service Unavailable](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503)
-- [One intent, repeated requests](../guides/systems-reasoning.md#one-intent-repeated-requests): a replay and outbox clinic with an original SQLite failure lab.
-- [Visual system walkthrough: one request, end to end](../guides/system-walkthrough.md): this checkpoint as one picture, with service ownership, validation, the commit boundary and failure evidence.
-- [Further study](../guides/further-study.md): course sites on lost replies and end-to-end checks.
+- [Further study](../guides/optional-depth.md#further-study): course sites on lost replies and end-to-end checks.
 
 ---
 

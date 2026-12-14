@@ -2,7 +2,48 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Part 1 · Building and serving models](ai-systems-01-model-and-serving.md) · [Part 3 · Environments, state and roadmap](ai-systems-03-environments-state-roadmap.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Receipt lab](#lab-diagnose-rollout-receipts)
+
+*Optional · not graded* — **Does a faster learner make old work fresher?**
+
+<figure class="lesson-trace">
+  <figcaption>One coding attempt (rollout)</figcaption>
+  <ol>
+    <li>An agent edits code and runs tests.</li>
+    <li>Meanwhile, the learner updates the model.</li>
+    <li>The trainer compares versions.</li>
+  </ol>
+</figure>
+
+A 90-second rollout uses version 10. Updates every 30 seconds bring the learner to version 13.
+
+**Predict first:** Update every 15 seconds instead. Counting the update at 90 seconds, how far behind is the rollout?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Six versions behind, not three. Both start on version 10 just after an update. The learner makes `90 / 15 = 6` updates instead of `90 / 30 = 3`, reaching version 16 while the agent still uses version 10.
+
+</details>
+
+> **Optional; not graded:** This bonus lesson sits outside the EASS Class X syllabus and requires zero GPUs, cloud clusters, or paid accounts. Every interactive lab and Python 3.14 exercise runs locally on your own computer.
+
+<details markdown="1" class="lecture-toc">
+<summary>On this page</summary>
+
+- [Stages 5–6: learning by trying instead of copying](#stages-56-learning-by-trying-instead-of-copying)
+- [Worked-by-hand: GRPO group scoring](#worked-by-hand-grpo-group-scoring)
+- [Why rollouts wait and the three-exit safety gate](#why-rollouts-wait-and-the-three-exit-safety-gate)
+- [Sync vs. async RL and policy staleness](#sync-vs-async-rl-and-policy-staleness)
+- [Causal chain: weight updates, six KV policies, and logprob drift](#causal-chain-weight-updates-six-kv-policies-and-logprob-drift)
+- [Leading RL frameworks](#leading-rl-frameworks)
+- [NeMo Gym: where rollouts meet environments](#nemo-gym-where-rollouts-meet-environments)
+- [Lab: diagnose rollout receipts](#lab-diagnose-rollout-receipts)
+- [Python 3.14 lab: rollout state machine and GRPO](#python-314-lab-rollout-state-machine-and-grpo)
+- [Quick quiz](#quick-quiz)
+- [Sources](#sources)
+
+</details>
 
 <nav class="aisys-hero" aria-label="AI Systems 3-part series">
   <div class="aisys-hero-eyebrow">
@@ -16,18 +57,7 @@
   </ol>
 </nav>
 
-> **Optional; not graded:** This bonus lesson sits outside the EASS Class X syllabus and requires zero GPUs, cloud clusters, or paid accounts. Every interactive lab and Python 3.14 exercise runs locally on your own computer.
-
 **You will be able to:** compute GRPO group scores by hand, trace an agent rollout through its safety state machine, explain why faster learner updates can make training trajectories *staler*, compare 6 KV-cache rules across weight updates, and run and break a zero-GPU Python rollout state machine.
-
-**Predict first:** Suppose your learner updates the model's weights every `30` seconds, while each coding agent takes `90` seconds to edit files and run `pytest`. If you double your training GPUs so the learner updates every `15` seconds, do finished rollouts arrive fresher or *more stale*?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-**More stale!** Think of it like cooking while the recipe book is rewritten on the wall: `staleness ≈ lag + rollout_time / learner_step_time`. While one `90`-second rollout is still running tests, a `30`-second learner changes the weights `3` times—but a `15`-second learner changes them `6` times!
-
-</details>
 
 <details markdown="1">
 <summary>Terms used on this page (plain English)</summary>
@@ -56,24 +86,6 @@
 
 </details>
 
-<details markdown="1" class="lecture-toc">
-<summary>On this page</summary>
-
-- [Stages 5–6: learning by trying instead of copying](#stages-56-learning-by-trying-instead-of-copying)
-- [Worked-by-hand: GRPO group scoring](#worked-by-hand-grpo-group-scoring)
-- [The four RL equations in plain English](#the-four-rl-equations-in-plain-english)
-- [Why rollouts wait and the three-exit safety gate](#why-rollouts-wait-and-the-three-exit-safety-gate)
-- [Sync vs. async RL and policy staleness](#sync-vs-async-rl-and-policy-staleness)
-- [Causal chain: weight updates, six KV policies, and logprob drift](#causal-chain-weight-updates-six-kv-policies-and-logprob-drift)
-- [Leading RL frameworks](#leading-rl-frameworks)
-- [NeMo Gym: where rollouts meet environments](#nemo-gym-where-rollouts-meet-environments)
-- [Lab: diagnose rollout receipts](#lab-diagnose-rollout-receipts)
-- [Python 3.14 lab: rollout state machine and GRPO](#python-314-lab-rollout-state-machine-and-grpo)
-- [Quick quiz](#quick-quiz)
-- [Sources](#sources)
-
-</details>
-
 ## Stages 5–6: learning by trying instead of copying
 
 <aside class="aisys-story" aria-label="Running 64k pytest case study" markdown="1">
@@ -83,7 +95,7 @@ In Part 1, our coding agent learned to imitate patches and read the `64,000`-tok
 
 </aside>
 
-In Part 1, SFT (Stage 4) gave our `64,000`-token coding agent weights that copy expert patches. Now, in **Stage 5 (Preference optimization)** and **Stage 6 (Reinforcement learning)**, the agent launches `4` candidate bug-fix patches in parallel, runs `pytest` inside sandboxes, and updates its weights from real test passes and failures:
+In [Part 1](ai-systems-01-model-and-serving.md), SFT (Stage 4) gave our `64,000`-token coding agent weights that copy expert patches. Now, in **Stage 5 (Preference optimization)** and **Stage 6 (Reinforcement learning)**, the agent launches `4` candidate bug-fix patches in parallel, runs `pytest` inside sandboxes, and updates its weights from real test passes and failures:
 
 | Method | Simple core steps | Key innovation &amp; main problem | How addressed &amp; status |
 |---|---|---|---|
@@ -121,6 +133,8 @@ Top (`1. Post-training progression`): moves from `1. SFT` (single model, `-ln(p)
 </details>
 
 ## Worked-by-hand: GRPO group scoring
+
+Already scored the group? Jump to [The four RL equations in plain English](#the-four-rl-equations-in-plain-english).
 
 Before looking at any formula, grade four tries at the *same* coding prompt by hand. Suppose the unit tests return rewards `[1.0, 0.0, 1.0, 0.0]`:
 
@@ -393,6 +407,8 @@ Pick the safe scheduler decision for each synthetic rollout receipt. Remember th
 
 </div>
 </div>
+
+**Explain after:** Two completed rollouts both passed their tests. Why might only one qualify for training? From memory, name the two versions to compare and apply a two-update limit to lags of 1 and 5.
 
 ## Python 3.14 lab: rollout state machine and GRPO
 

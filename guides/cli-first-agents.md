@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Agent-driven engineering](agent-driven-development.md) · [Manifests, skills and evals](engineering-contracts.md) · [Agent sandboxes](agent-sandboxes.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Catalog lab](#lab-a-bounded-catalog-command)
 
-**Optional lab after Lectures 6–10; about 30–45 minutes (estimate).** Use ordinary commands to complete one observable task before adding orchestration. This lab needs only the course's Python 3.14: no model, API key, MCP server, skill installation or extra application service. It adds no assessment requirement.
+*Optional · not graded* — **What does a timed-out check prove?**
 
-**You will be able to:** choose an integration for a concrete task, give a command a predictable input/output contract, and distinguish an executable tool from the instructions that describe how to use it.
+<figure class="lesson-trace">
+  <figcaption>Checking a commit’s automated tests</figcaption>
+  <ol>
+    <li>You ask for a CI run’s status.</li>
+    <li>The command returns a result and exit status.</li>
+    <li>You record the run and its commit.</li>
+  </ol>
+</figure>
+
+You look up the tests for commit A and get a passing result.
+
+**Predict first:** Suppose `gh run list` times out instead, before any result arrives. Can you report a pass? What goes in your notes?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. The CI result is unknown. Record the command and timeout. The query failed, not necessarily the tests.
+
+</details>
+
+**After Lectures 6–10; about 30–45 minutes (estimate).** The lab needs only the course's Python 3.14: no GitHub access, model, API key, MCP server, skill installation or extra application service.
+
+**You will be able to:** choose an integration, give a command a predictable input/output contract, and distinguish a tool from its instructions.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -23,16 +45,9 @@
 
 ## Start with the existing command
 
-For repository work, begin with `git`, `gh`, `rg`, the project's test runner and `docker compose`. Inspect `--help`, the documented structured output and the exact failure. Keep a bounded change, run a proving check, inspect the diff, then verify the combined revision. A short request can be enough when the repository already makes its contracts and checks clear.
+For [agent-driven engineering](agent-driven-development.md), start with `git`, `gh`, `rg`, the project's test runner and `docker compose`. Inspect `--help`, structured output and the exact failure. For a timeout, diagnose account, permission and network problems separately. If you use another authorized channel, record which one and the revision it actually verified. Changing clients grants no new access.
 
-**Predict:** `gh run list` times out. Is “CI passed” justified by your intended command? What should the evidence note say?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-No. Record the failed command and timeout. Diagnose account, permission and network problems separately. You may use another authorized channel, but name that channel and the revision it actually verified. An intended check is not a result, and changing a client does not grant new access.
-
-</details>
+Keep the change small, run a check, inspect the diff, then verify the combined revision. A short request can be enough when the repository already makes its contracts and checks clear.
 
 <figure class="course-diagram">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="CLI work loop, scroll horizontally">
@@ -132,7 +147,7 @@ if __name__ == "__main__":
 
 Run `uv run --no-project --python 3.14 python catalog.py --help`, then the `show lentils --json` command through that same Python route. Predict the exit code and output stream before trying `show missing --json`, `show ../../.env --json`, and `show injected --json`. A nonzero exit here is an expected observation, not a reason to remove validation.
 
-**Scope matters:** this command's implementation has a small surface. It does not sandbox the agent that calls it. An agent with a separate shell tool may still read files or execute other commands; keep the [execution boundary](agent-sandboxes.md#design-a-bounded-agent-run) enforced. Returning hostile text also does not prove that a model will ignore it later.
+**Scope matters:** this command's implementation has a small surface. It does not sandbox the agent that calls it. An agent with a separate shell tool may still read files or execute other commands; use [Agent sandboxes](agent-sandboxes.md) to plan an enforced [execution boundary](agent-sandboxes.md#design-a-bounded-agent-run). Returning hostile text also does not prove that a model will ignore it later.
 
 ## Check the command through its public interface
 
@@ -264,13 +279,15 @@ This is guidance. The harness and operating system still control execution. Insp
 
 OpenAI's [skill documentation](https://learn.chatgpt.com/docs/build-skills) describes loading metadata first and the full instructions when selected. That reduces initial context use; metadata and selected instructions still consume context. Other harnesses have different discovery rules. Avoid a large library of overlapping skills or vague expert personas.
 
-To test value, use the [without/with skill exercise](engineering-contracts.md#evaluate-a-skill-not-just-its-wording) on a valid lookup, an unknown ID and hostile record text. Check both correct selection and useful execution. Use the same cases, tool permissions and budget. No model access? Perform the existing trace-analysis route and label it as trace analysis; do not fabricate live-agent results.
+To test value, try the [without/with skill exercise](engineering-contracts.md#evaluate-a-skill-not-just-its-wording) in [Manifests, skills and evals](engineering-contracts.md) on a valid lookup, an unknown ID and hostile record text. Check both correct selection and useful execution. Use the same cases, tool permissions and budget. No model access? Perform the existing trace-analysis route and label it as trace analysis; do not fabricate live-agent results.
 
 ## One change through the loop
 
 Ask for a small change such as showing `schema_version` in the human-readable output. Use a branch in your scratch repository, state the expected line first, and ask for the smallest edit. Run the failing interface test before the repair, then all eight tests and `git diff --check`. Inspect that the invalid-input and hostile-data checks still exist.
 
-Explain the result without the assistant: what changed, which command ran, what failed before, what passed after, and what remains untested? Commit the checked files. A successful local check is evidence about that revision, not authorization to publish somewhere else.
+Commit the checked files. A successful local check is evidence about the files you tested, not permission to publish.
+
+**Explain after:** Without the assistant, explain what changed, which command failed before and passed after, and what remains untested. What evidence would show that CI checked the exact commit you made?
 
 ## Sources and limits
 

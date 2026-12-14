@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 7](07-third-service-contracts.md) · [Next: Lecture 9 →](09-failures-evals-costs.md)
 
+**Does healthy at startup mean healthy later?**
+
+<figure class="lesson-trace">
+  <figcaption>One startup, then a request</figcaption>
+  <ol>
+    <li>The AI service passes its health check.</li>
+    <li>The backend starts and passes its check.</li>
+    <li>Compose starts the frontend.</li>
+  </ol>
+</figure>
+
+All three services are healthy. A paste saves a recipe.
+
+**Predict first:** The AI process exits after startup. Does Compose bring it back? What happens on the next paste?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. `depends_on` with `condition: service_healthy` orders startup, not recovery. This stack has no `restart:` policy. The backend stays healthy but handles the failed AI call with `503`; ordinary CRUD still works.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 7 December 2026, 16:00 Israel time, on Zoom. HIT's Hanukkah holiday is Sunday 6 December; this class runs as normal
-> - **You leave with:** the whole stack starting with one command; third upstream PR opened
-> - **Goals:** locate code, configuration, addresses, credentials and data in the stack; explain service DNS, published ports and health ordering, and their limits; start from a clean checkout ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 7 works (`uv run pytest` passes in `backend/`) and Lecture 3's backend image builds; repair: [Containers in one page](../guides/engineering-foundations.md#containers-in-one-page)
-> - **Product milestone:** EX3 (due Mon 11 Jan 2027, 23:59) requires Docker Compose for all three services; today's `compose.yaml` is that part
-> - **Time:** prerequisite check about 10 min before class; lab about 2 h after class (estimate)
-> - **Done when:** a fresh clone with no `.env` reaches three healthy services with `docker compose up --build --wait`
+> - **You leave with:** one-command startup; upstream PR #3 opened
+> - **Goals:** explain addresses, storage and startup order ([details](#learning-checkpoint))
+> - **Prerequisites:** Lecture 7's `uv run pytest` passes in `backend/`; Lecture 3's backend image builds. Repair: [Containers in one page](../guides/engineering-foundations.md#containers-in-one-page)
+> - **Product milestone:** EX3 (due Mon 11 Jan 2027, 23:59) requires Docker Compose for all three services.
+> - **Time:** about 10 min checks before class; about 2 h lab afterwards (estimates)
+> - **Done when:** `docker compose up --build --wait` starts three healthy services from a fresh clone without `.env`
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +58,9 @@
 
 ## Mission
 
-Lecture 7 needed three terminals and a good memory for ports. Today one file replaces all of it. A grader clones your repository, runs `docker compose up --build`, opens <http://localhost:8501> and pastes a recipe: no API keys, no setup beyond Docker. Then you delete the containers, bring them back, and your data is still there.
+Replace three terminals with one file. From a fresh clone, run `docker compose up --build` and paste a recipe at <http://localhost:8501>. A grader needs only Docker, no keys. Recreate the containers and check that the recipe survives.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -77,20 +101,11 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+**You will be able to:**
 
-- Locate code, configuration, network addresses, credentials, and persistent data in the Compose stack.
-- Explain service DNS, published ports, health/startup ordering, and the limits of those controls.
-- Start from a clean checkout and distinguish a data-preserving restart from a deliberate reset.
-
-**Predict first:** A service was healthy at startup and later fails. What does `depends_on` guarantee, and what must the application still handle?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-`depends_on` with `condition: service_healthy` only orders **startup**: the backend's container is created and started after the AI service first reports healthy. After that, Compose does nothing: if the AI service crashes, the backend keeps running and stays healthy, and nothing restarts the AI service unless you set a `restart:` policy. The application must handle the failure at request time, which is exactly Lecture 7's `503` path: the paste fails politely and CRUD keeps working.
-
-</details>
+- Locate code, settings, addresses, credentials and persistent data.
+- Explain service DNS, published ports and the limits of startup checks.
+- Start from a clean checkout and distinguish a restart from a reset.
 
 > **Warm-up from earlier classes:** answer from memory, then check. Ungraded.
 >
@@ -113,7 +128,7 @@ By the end, you should be able to:
 
 ### One file instead of three terminals
 
-Compose reads `compose.yaml` and creates a network, the volumes and one container per service. Each Lecture 7 habit has a place in the file:
+Compose reads `compose.yaml`, creates a shared network and volumes, and runs a container per service. The network lets the backend reach `ai-service:8001` by name. `localhost:8001` points back at the backend itself. To choose the right address, start with the caller. Here's how Lecture 7's manual steps translate:
 
 | Lecture 7, by hand | `compose.yaml` |
 |---|---|
@@ -155,7 +170,7 @@ The file below binds the published ports to `127.0.0.1` for local demonstrations
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Compose service boundaries, scroll horizontally">
     <img src="../assets/diagrams/service-boundaries.svg" alt="Host browser to the published frontend; frontend to backend:8000; backend to ai-service:8001; curl reaches the backend on 127.0.0.1:8000. AI port unpublished." width="640" height="900">
   </div>
-  <figcaption><strong>Choose the URL from the caller's location.</strong> Point to the caller before naming its destination. Solid arrows are the product's request path; the dashed arrow is your own curl or <code>/docs</code> check on the backend's loopback port. The model box is logical; TestModel runs inside the AI process. Predict what breaks if backend code calls localhost:8001, then use the <a href="../guides/system-walkthrough.md#read-the-service-map">walkthrough's diagnosis question</a>. <span class="screen-only">On a narrow screen, scroll the diagram sideways.</span> <a href="../assets/diagrams/service-boundaries.svg">Open the full-size service map</a>.</figcaption>
+  <figcaption><strong>Choose the URL from the caller's location.</strong> Point to the caller before naming its destination. Solid arrows are the product's request path; the dashed arrow is your own curl or <code>/docs</code> check on the backend's loopback port. The model box is logical; TestModel runs inside the AI process. Predict what breaks if backend code calls localhost:8001, then use the <a href="../guides/optional-depth.md#system-walkthrough">optional walkthrough’s service map and diagnosis question</a>. <span class="screen-only">On a narrow screen, scroll the diagram sideways.</span> <a href="../assets/diagrams/service-boundaries.svg">Open the full-size service map</a>.</figcaption>
 </figure>
 
 <details markdown="1">
@@ -171,7 +186,7 @@ The file below binds the published ports to `127.0.0.1` for local demonstrations
 
 > **Optional:** a browser-side frontend (React, Vue) in Compose. A Node build stage compiles the static files; a small web server in the frontend container (for example nginx) serves them and forwards every `/api/...` request to `http://backend:8000`. The browser then talks only to the frontend's origin, so no CORS is needed, and the backend keeps its single loopback port for your own checks. Streamlit stays the worked example in this course.
 
-**Apply the same address rule to a model endpoint.** The AI service is the caller of Ollama or another model server; a working URL from your laptop can still fail inside that container. Trace the [adapter boundary](06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters), then use [the local-serving address guide](../guides/local-inference.md#place-local-serving-behind-the-adapter-boundary). The optional vLLM route is a deployment choice, not a replacement for Pydantic AI or a required fourth service. The clean-checkout demo below still uses `TestModel`.
+**Apply the same address rule to a model endpoint.** The AI service calls Ollama or another model server. An address that works on your laptop can fail inside that container. Trace the [adapter boundary](06-pydantic-ai-agents.md#one-application-contract-several-provider-adapters). Local serving, including vLLM, is an optional dependency, not a replacement for Pydantic AI or a required fourth service. The clean-checkout demo still uses `TestModel`.
 
 ### Volumes: where the SQLite file lives
 
@@ -185,6 +200,8 @@ Two different mechanisms:
 - **Container variables:** `environment:` sets variables in one container; `env_file:` loads a file's lines into it, and `required: false` skips a missing file.
 
 A clean checkout has no `.env`, so `AI_MODEL` is `test` (`TestModel`: no key, no cost). With a real model and key in `.env`, interpolation picks the model and `env_file` hands the key **only** to the AI service. Use defaults for non-secrets only.
+
+**Optional:** Which program reads each setting? Use [Engineering contracts](../guides/optional-depth.md#engineering-contracts) to check what took effect.
 
 ### Health and readiness
 
@@ -257,7 +274,7 @@ The backend's `/health` deliberately **does not** call the AI service: an AI out
 
 ## Live demo
 
-**1. Two more Dockerfiles.** Copy `backend/Dockerfile` into `ai-service/` and `frontend/`. Neither needs the data directory, so drop the `mkdir`/`chown` part, then change the port. `ai-service/Dockerfile` (the `# syntax` line must stay first):
+**1. Two more Dockerfiles.** Copy `backend/Dockerfile` into `ai-service/` and `frontend/`. Neither needs the data directory, so drop the `mkdir`/`chown` part, then change the port. Expect FastAPI on 8001, running as `appuser`. `ai-service/Dockerfile` (the `# syntax` line must stay first):
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -289,7 +306,7 @@ EXPOSE 8001
 CMD ["fastapi", "run", "app/main.py", "--host", "0.0.0.0", "--port", "8001"]
 ```
 
-The last lines of `frontend/Dockerfile` start Streamlit instead:
+The last lines of `frontend/Dockerfile` start Streamlit on 8501 instead:
 
 ```dockerfile
 EXPOSE 8501
@@ -299,7 +316,7 @@ CMD ["streamlit", "run", "streamlit_app.py", \
 
 Each `.dockerignore` lists `.venv`, `__pycache__`, `.pytest_cache`, `.ruff_cache`, `.env` and `tests` (plus `e2e` for the frontend).
 
-**2. The compose file**, at the repository root:
+**2. The compose file**, at the repository root. Expect three services, two published ports and one named volume:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Create at repository root</span> <span class="file-example-path">compose.yaml</span></figcaption>
@@ -387,7 +404,7 @@ volumes:
 
 `>-` is YAML for "fold these lines into one", so Compose receives one line of Python.
 
-**3. Settings that stay out of Git:**
+**3. Settings that stay out of Git:** commit the placeholder template, not the `.env` it describes. The stack should also start without `.env`.
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Create template · placeholders only</span> <span class="file-example-path">.env.example</span></figcaption>
@@ -411,7 +428,7 @@ AI_MODEL=test
 
 The root `.gitignore` lists `.env`; `git check-ignore .env` prints `.env` to confirm.
 
-On Linux with Docker Engine (not Desktop), `host.docker.internal` resolves only if the ai-service also has `extra_hosts: ["host.docker.internal:host-gateway"]`, and Ollama must listen on the Docker bridge address: follow [Reach a host model server from Compose](../guides/local-inference.md#reach-a-host-model-server-from-compose). Never bind it to `0.0.0.0` on a shared network: Ollama's API has no login. A model's first answer after loading can take longer than the backend's 30 s read timeout, so send one request directly to Ollama before a demo (the [latency experiment](../guides/local-inference.md#latency-experiment) shows how slow a cold start is).
+On Linux with Docker Engine (not Desktop), `host.docker.internal` resolves only if the ai-service also has `extra_hosts: ["host.docker.internal:host-gateway"]`, and Ollama must listen on the Docker bridge address. Never bind it to `0.0.0.0` on a shared network: Ollama's API has no login. A cold start can exceed the backend's 30 s read timeout, so send one request directly to Ollama before a demo. [Local inference](../guides/optional-depth.md#local-inference) covers the adapter, host addresses in Compose and the latency experiment.
 
 One frontend line changes too: Lecture 5's backend-down message in `frontend/api.py` still says `uv run fastapi dev in backend/`. Make it `"Start it (docker compose up) and reload the page."`, the command a grader now uses.
 
@@ -506,7 +523,7 @@ No Compose command deletes `.env`; it is a file in your repository, and Git igno
 
 ## Hands-on lab
 
-Containerize **your** product. Use your own service names, and keep the shape. Plan your time:
+Containerize **your** product using your service names and the same three-service structure. Plan your time:
 
 - **Core today:** steps 1–6
 - **Before Lecture 9:** steps 7–10
@@ -536,7 +553,7 @@ Run every `docker compose` command from the repository root, where `compose.yaml
 
 ## Break it on purpose
 
-The loop: predict, break, read the exact error, fix, and note what would have caught it.
+Predict the symptom, break one setting and read the exact error. Restore the setting, rerun the check and note what would have caught the failure.
 
 **Drill 1: localhost again.** Set the backend's `AI_SERVICE_URL: http://localhost:8001` and run `docker compose up -d --wait`.
 
@@ -590,9 +607,9 @@ It fails with `dependency failed to start: container recipe-box-backend-1 exited
 
 ## Open-source track
 
-This week: **open PR #3**, and keep #1 and #2 moving ([rules](../README.md#open-source-contribution-rule-and-evidence)).
+**Open PR #3** and follow up on #1 and #2 ([upstream rules](../guides/assignments-and-rules.md#open-source-contribution-rule-and-evidence)).
 
-1. On the day you open it, re-check the repository, as in Lecture 6:
+1. On opening day, verify more than 10,000 stars and save dated evidence:
 
    ```bash
    gh repo view OWNER/REPO \
@@ -601,14 +618,16 @@ This week: **open PR #3**, and keep #1 and #2 moving ([rules](../README.md#open-
 
 2. Re-read CONTRIBUTING and the AI-use policy. PR #3 is a distinct change, not a slice of an earlier one; small is fine.
 3. Run the project's tests, or the subset CONTRIBUTING asks for.
-4. Open the PR on GitHub (or `gh pr create` from your fork's branch), with a description you wrote: problem, change, verification.
-5. Add the [evidence table](../README.md#evidence-table) row, and run Lecture 7's follow-up commands on PRs #1 and #2.
+4. Open the PR on GitHub (or `gh pr create` from your fork's branch). Write the description (problem, change, verification) and all maintainer-facing text yourself.
+5. Add the [evidence table](../guides/assignments-and-rules.md#evidence-table) row, and run Lecture 7's follow-up commands on PRs #1 and #2.
 
 ## Working with AI assistants
 
+Review manually or ask an assistant. Inspect the diff and run the checks yourself. Record tool, help and checks in your product README's [AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
+
 **Pattern 1: review against a checklist.** "Review my `compose.yaml`: no `version:` key; `ports:` only on frontend and backend; healthchecks without curl; `depends_on` with `service_healthy`; a named data volume; no secrets; `env_file` with `required: false`." *Verify:* `config --quiet`, `up --build --wait`, `ps`, and a failing `curl localhost:8001/health`.
 
-**Pattern 2: explain a failure.** Paste `docker compose logs backend` and the failing command; ask for the likely cause and one check that confirms it. Never paste `.env` or full `docker compose config` output: both can contain keys.
+**Pattern 2: explain a failure.** Share a redacted excerpt from `docker compose logs backend` and the failing command; ask for the likely cause and one check that confirms it. Never paste `.env` or full `docker compose config` output: both can contain keys.
 
 **Spot the outdated suggestion:**
 
@@ -616,6 +635,8 @@ This week: **open PR #3**, and keep #1 and #2 moving ([rules](../README.md#open-
 - `docker-compose` with a dash. Compose v2 and later (now v5) is `docker compose`.
 - `depends_on: [ai-service]` with no condition. That waits for "started", not "healthy".
 - A `curl` healthcheck on a slim image, `pip install -r requirements.txt` in a uv project, or unpinned `python:3-slim` (now Python 3.15) and `uv:latest` tags.
+
+**Optional:** [Agent sandboxes](../guides/optional-depth.md#agent-sandboxes) compares Compose, restricted containers, OS sandboxes, gVisor and microVMs.
 
 ## Completion check
 
@@ -643,7 +664,9 @@ docker compose -p clean-check down -v
 | Your README's "Run it" section matches what you just typed | the README on GitHub | [Hands-on lab](#hands-on-lab), step 10 |
 | PR #3 is opened, and the evidence table has its row | the PR link in your evidence table | [Open-source track](#open-source-track) |
 
-**Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+**Not yet?** Repair and rerun before the next lab.
+
+**Explain after:** From memory, explain why a list request can succeed when a paste fails after startup. Which two responses would you expect? What changes if the AI service never passes its first health check?
 
 ## Quick quiz
 
@@ -717,7 +740,12 @@ Optional. The required path stays as above.
           required: false # Compose 2.20 or later: warn instead of failing
   ```
 
+  <details markdown="1">
+  <summary>Compare the broken health check with a stopped AI process</summary>
+
   Repeat break-it drill 2 and compare: the backend now starts and becomes healthy, while `up --wait` still reports `container recipe-box-ai-service-1 is unhealthy`; pasting even works, because only the check is broken, not the AI process. To see the 503 path, make the AI process exit instead with `command: ["python", "-c", "raise SystemExit(1)"]` under `ai-service`: the backend is healthy, `GET /recipes` answers, and a paste returns `503`. **Simpler is enough:** the course default plus the 503 path already keeps CRUD usable once the stack is up.
+
+  </details>
 
 - **Live reload in containers.** Add this to the backend service and run `docker compose watch`: code edits are copied in and the container restarts; a new `uv.lock` triggers a rebuild.
 
@@ -761,6 +789,9 @@ Optional. The required path stays as above.
 
 ## Instructor notes
 
+<details markdown="1">
+<summary>Teaching plan, timing and exit ticket</summary>
+
 Suggested flow, with a minute budget (estimate):
 
 1. (5 min) Show Lecture 7's three terminals: "What would a grader have to type?" Then the mapping table.
@@ -778,6 +809,8 @@ Suggested flow, with a minute budget (estimate):
 
 Emphasize: the service name is the address, `down -v` deletes data, a clean checkout starts with zero keys, and startup ordering is not failure handling. Students get stuck on dev servers holding ports, `localhost` in URLs, a forgotten `--build`, and three-slash database URLs.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [Docker: control startup order](https://docs.docker.com/compose/how-tos/startup-order/). Read it with two questions: (1) what exactly does `condition: service_healthy` wait for, and what does it do after that? (2) which healthcheck settings decide how long `up --wait` waits before it gives up?
@@ -788,10 +821,7 @@ Emphasize: the service name is the address, `down -v` deletes data, a clean chec
 - [Docker: environment variables in Compose](https://docs.docker.com/compose/how-tos/environment-variables/) and [their precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/)
 - [uv: using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/)
 - [Docker: Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/) and [secrets in Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
-- **Execution boundaries:** [Agent sandboxes](../guides/agent-sandboxes.md) distinguishes Compose, restricted containers, OS sandboxes, gVisor and microVMs; [Local inference](../guides/local-inference.md#connect-an-agent-without-changing-its-authority) treats a model server as an optional dependency of the existing AI service.
-- **Model serving:** [Visual inference engineering](../guides/inference-engineering.md) covers model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
-- **Engineering practice:** [Manifests, skills and evals: engineering contracts](../guides/engineering-contracts.md) connects this lecture's files to configuration consumers, reusable procedures and evidence.
-- **Visual review:** [Visual system walkthrough: one request, end to end](../guides/system-walkthrough.md) connects this checkpoint to service ownership, validation, the commit boundary and failure evidence.
+- **Model serving:** [Visual inference engineering](../guides/optional-depth.md#inference-engineering) covers model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
 
 ---
 

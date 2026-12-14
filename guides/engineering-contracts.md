@@ -2,9 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Agent-driven engineering](agent-driven-development.md) · [Factory lab](software-factory-lab.md) · [Agent sandboxes](agent-sandboxes.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Score two reviews](#trace-analysis-the-free-path)
 
-**Use with Lectures 8–10; optional earlier practice.** This guide connects files you already use in your product to the question every engineer asks of a configuration file: *who reads this, and what actually stops a violation?* The exercises are formative. Installing commercial agent products, publishing skills or running an orchestration platform is optional, and the course's assignments and deadlines do not change.
+*Optional · not graded* — **Who enforces a written rule?**
+
+<figure class="lesson-trace">
+  <figcaption>One review with no edits allowed</figcaption>
+  <ol>
+    <li>A task file says “Do not edit.”</li>
+    <li>The runner reads it and starts a sandbox.</li>
+    <li>The sandbox checks each write.</li>
+  </ol>
+</figure>
+
+The sandbox refuses a change to `main.py`. The file stays untouched.
+
+**Predict first:** Remove only the sandbox. Can the sentence still block the edit?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. A reviewer might follow the instruction, but the words cannot refuse a write. Without another restriction, a reviewer with write access can still change the file.
+
+</details>
+
+**Use with Lectures 8–10 or for earlier practice.** Trace a setting to the program that acts on it. No commercial agent, skill publication or orchestration platform is required. Assignments and deadlines stay the same.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -42,7 +64,7 @@
 
 </details>
 
-**Predict first:** a YAML file says `network: denied` and `publish: false`. What prevents a subprocess from reaching the network or pushing a commit? Name the component that enforces it; do not repeat the text.
+**Predict:** A YAML file says `network: denied` and `publish: false`. What prevents a subprocess from reaching the network or pushing a commit? Name the component that enforces it; do not repeat the text.
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -101,7 +123,7 @@ Choose an environment for the question you need to answer:
 | Does the packaged service start with its actual command and health endpoint? | Start that service container and probe it |
 | Do DNS, ports, volumes, and separate processes agree? | The real Compose stack and integration checks |
 | Does a user complete the journey? | Real browser → frontend → backend → AI service, plus an explained failure |
-| May generated code access a particular resource? | Enforced sandbox policy and a controlled denial test |
+| May generated code access a particular resource? | Enforced [sandbox policy](agent-sandboxes.md) and a controlled denial test |
 
 These checks complement each other. Rebuilding three images for every small unit test slows feedback; passing in-process tests does not prove container startup or service networking. Use local checks while editing, then container and Compose checks before the integration and release checkpoints. Lecture 3 introduces the backend image; Lecture 8 packages the whole stack; Lecture 10 checks release behavior.
 
@@ -248,7 +270,7 @@ Separate **intent** from **observation**: the manifest requests a check; a resul
 
 ## Instructions, skills, tools, and hooks
 
-A CLI, a skill and MCP solve different problems. An existing command can be the simplest executable interface; a skill describes when and how to use tools; MCP can connect structured capabilities to compatible hosts. Choose from the task and enforced access boundary, rather than adding all three by default. Work through [CLI-first agents](cli-first-agents.md) for the complete command, its eight interface checks and a small skill example. The choice adds no required server or platform to the course product.
+Use an existing command for an executable interface, a skill for a repeatable procedure, or MCP to share structured capabilities across compatible hosts. [CLI-first agents](cli-first-agents.md) compares these choices with one command, eight interface checks and a sample skill. No extra server or platform is required.
 
 A short repository instruction file (`AGENTS.md` or `CLAUDE.md`) holds stable project facts, and a work order holds today's outcome; both are guidance the model reads, not controls. The [agent-driven engineering guide](agent-driven-development.md#instructions-context-and-permissions) compares what Codex, Claude Code and OpenCode actually enforce and gives an `AGENTS.md` example to adapt.
 
@@ -393,6 +415,8 @@ What this shows, and what it does not: on one synthetic pair, the skill's "label
 
 </details>
 
+**Explain after:** Without rereading the traces, which reviewer changed `main.py`? Why doesn’t the other reviewer’s clean diff prove that edits were blocked? What check on a disposable copy would demonstrate refusal?
+
 ### Record live runs the same way
 
 If you do run agents, write one row per run. Keep the setup (model, harness version, permissions, budget) in a header above the table.
@@ -432,10 +456,12 @@ These sources share an emphasis on useful feedback loops but differ in assumptio
 
 ## A class-by-class practice path
 
-- **Lecture 8 (core use):** trace one configuration change through `compose.yaml`, the health probe, the service URL and the data volume, using the [worked example](#worked-example-lecture-8s-backend-service). Run the real stack.
+Follow [the learning map](learning-map.md) and choose one check:
+
+- **Lecture 8:** trace one configuration change through `compose.yaml`, the health probe, the service URL and the data volume, using the [worked example](#worked-example-lecture-8s-backend-service). Run the real stack.
 - **Lecture 9:** add one sanitized failure case, compare two configurations and keep a held-out case. Tell deterministic tests apart from model-quality evidence.
 - **Lecture 10:** identify the exact candidate commit, run the relevant local, container and integration checks, keep the evidence and review it. Then you, not an assistant, tag `v1.0.0-rc.1` on a commit whose CI run is green, while the CI token stays read-only (`permissions: contents: read`), as in [Lecture 10](../lectures/10-ci-security-release.md).
-- **Optional earlier practice:** in Lectures 2–3, say what `pyproject.toml` and `uv.lock` each establish; in Lecture 6, trace model proposal → authorized tool → validated result and draft the review skill above.
+- **Optional earlier practice:** in Lectures 2–3, say what `pyproject.toml` and `uv.lock` each establish; in Lecture 6, use [Agent-driven engineering](agent-driven-development.md) to trace model proposal → authorized tool → validated result and draft the review skill above.
 
 **Completion evidence:** explain one manifest's consumer and one thing it does not enforce; justify one Docker or Compose check; show an executed check or a clearly labelled trace analysis; and name the person who may tag the release.
 

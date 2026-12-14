@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Engineering foundations](engineering-foundations.md) · [System walkthrough](system-walkthrough.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Concurrent edits lab](#lab-private-records-and-concurrent-edits)
 
-**For third-year software engineering students.** A useful professional outcome is the ability to join an existing repository, understand a user problem, ship a small verified change, and explain its operational consequences. Coding assistants can help at every stage; you still own the decisions and evidence.
+*Optional · not graded* — **Why did one edit vanish?**
 
-These are formative studios for the existing product and clinics. Pick the activity that addresses your current gap. The database extension is optional; accounts, extra infrastructure and new submissions are not required. Assignment rules and dates remain in the course README.
+<figure class="lesson-trace">
+  <figcaption>Two edits, one second apart</figcaption>
+  <ol>
+    <li>Both editors open Hummus at version 1.</li>
+    <li>A saves the title “Hot hummus”.</li>
+    <li>B submits “Mild hummus” from version 1.</li>
+  </ol>
+</figure>
+
+With a version check, B sees a conflict. “Hot hummus” stays.
+
+**Predict first:** Omit only the version check. What does each editor see? Which title remains?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Both see success. B's save commits last and silently replaces A's title with “Mild hummus”. That's a **lost update**: nothing checks whether the row has changed since B opened it. The [lab](#lab-private-records-and-concurrent-edits) tests the fix with two real threads.
+
+</details>
+
+**For third-year software engineering students.** Use one studio in your product or a clinic: read an unfamiliar repository, understand a user problem, verify a small change and explain its consequences. Assistants can help; you own the decisions and evidence.
+
+The database extension is optional. No accounts, extra infrastructure or new submissions are required. See [Assignments and rules](assignments-and-rules.md) and [deadlines](../README.md#assignments-and-deadlines).
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -35,15 +57,6 @@ After an activity, you should be able to:
 - Show, with a failing test, why an ownership or version check must be part of the database mutation itself.
 - Rehearse a schema change with a backup and a restore, and name the writes a restore loses.
 
-**Predict first:** two editors both open Hummus at version 1 and both press Save, one second apart. If the backend has no version check, what does each editor see, and what is stored?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-Both see a success message. The database keeps whichever save committed last, and the other editor's change is silently gone: a **lost update**. Nobody is told. The [lab](#lab-private-records-and-concurrent-edits) makes the second save fail with a conflict instead, and proves it with a real two-thread race.
-
-</details>
-
 ## What professional readiness looks like
 
 | Capability | Practice in this course | Evidence you can explain |
@@ -57,7 +70,7 @@ Both see a success message. The database keeps whichever save committed last, an
 | Deliver reproducibly | Lectures 8, 10 and clinics | Clean clone, locks/configuration, Compose, checks and release evidence |
 | Collaborate and communicate | Weekly PRs and clinics | Review rationale, respectful replies, design tradeoffs and authorship |
 
-This course develops a slice of professional practice; it does not replace databases, algorithms, operating systems, networks, security or software design courses. Revisit those foundations when a system behavior is surprising. Fast code generation cannot substitute for understanding a transaction, HTTP boundary or failing test.
+This course develops a slice of professional practice; it does not replace databases, algorithms, operating systems, networks, security or software design courses. Revisit [Engineering foundations](engineering-foundations.md) when a system behavior is surprising. Fast code generation cannot substitute for understanding a transaction, HTTP boundary or failing test.
 
 ## One change request across the semester
 
@@ -85,7 +98,7 @@ Ask an assistant to propose a reading order or explain a function, then verify e
 
 ### A worked trace on Recipe Box
 
-Practise on code you already know before you try an upstream project. From Lecture 7 on, your backend has `POST /recipes/from-text`.
+Practise on code you already know before you try an upstream project. From Lecture 7 on, your backend has `POST /recipes/from-text`. For the running stack, use the [system walkthrough](system-walkthrough.md).
 
 **Predict first:** sketch the request in five boxes, from the backend route to the stored row. Which arrows are ordinary function calls inside one process, and which cross the network?
 
@@ -423,6 +436,8 @@ Open your Lecture 3 `update_recipe` route. It reads the row with `get_or_404`, c
 
 </details>
 
+**Explain after:** Without looking back, describe the two-writer test. Why should just one save succeed, and what final version should you see regardless of who wins?
+
 ## Evolve data without losing it
 
 For an optional schema change such as adding a recipe description, rehearse this sequence on **disposable synthetic data**. The middle rows are the *expand, backfill, contract* pattern: first add the new shape beside the old one, then fill it in for existing rows, and only at the end remove the old shape.
@@ -524,7 +539,7 @@ A product is experienced as a journey, not a collection of healthy containers. D
 - **Operations:** state what `/health` actually establishes. Choose useful status/duration/error/usage signals and a request identifier; exclude credentials and private text. Logs support a hypothesis; a controlled reproduction tests it.
 - **Recovery:** follow the release runbook from a clean clone, stop the AI service, observe the documented response/UI, restore it and check retained data. Choose a release owner and a rollback/roll-forward plan before an urgent change.
 
-Work in small batches and measure outcomes. Number of generated lines, prompt length, agent count, test count and PR count alone are not evidence of product quality. The required three merged upstream PRs (see README › [What counts as merged](../README.md#what-counts-as-merged)) demonstrate contribution practice; explain each change's actual value and your own verification.
+Work in small batches and measure outcomes. Number of generated lines, prompt length, agent count, test count and PR count alone are not evidence of product quality. The required three merged upstream PRs (see [What counts as merged](assignments-and-rules.md#what-counts-as-merged)) demonstrate contribution practice; explain each change's actual value and your own verification.
 
 ## Check your understanding
 

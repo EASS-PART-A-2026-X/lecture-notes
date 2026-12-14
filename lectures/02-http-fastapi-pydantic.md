@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 1](01-environment-git-docker-ai.md) · [Next: Lecture 3 →](03-persistence-and-first-pr.md)
 
+**Can a recipe request fail before the handler runs?**
+
+<figure class="lesson-trace">
+  <figcaption>One request</figcaption>
+  <ol>
+    <li>Client sends the fields.</li>
+    <li>FastAPI checks the input.</li>
+    <li>The handler stores a valid recipe.</li>
+  </ol>
+</figure>
+
+`POST /recipes` with `{"title":"Soup","minutes":20}` gives `201`.
+
+**Predict first:** Remove only `minutes`. What status comes back? Does a new recipe exist?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+`422` and no new recipe. The required field is missing, so FastAPI rejects the body before the handler runs. List the recipes to check.
+
+</details>
+
 > **At a glance**
 >
-> - **When:** Monday 26 October 2026, 16:00 Israel time, on Zoom (clocks changed on 25 October; see the [calendar notes](../README.md#calendar-and-13-meeting-schedule))
-> - **You leave with:** a tested CRUD API for your own domain
-> - **Goals:** define a contract with Pydantic, explain where each status code comes from, and test the API in isolation ([details](#learning-checkpoint))
-> - **Prerequisites:** Lecture 1 works (`curl http://localhost:8000/health` prints `{"status":"ok"}`); repair: [Lecture 1 completion check](01-environment-git-docker-ai.md#completion-check) and [Python you need to read](../guides/engineering-foundations.md#python-you-need-to-read)
-> - **Product milestone:** EX1 (due Mon 9 Nov 2026, 23:59): CRUD, validation and tests today; persistence and the Dockerfile next week
-> - **Time:** prerequisite check about 10 min before class; lab about 2 h after class (estimate)
-> - **Done when:** `uv run pytest` prints `10 passed` for the demo, and 8 or more tests pass for your own record type
+> - **When:** Monday 26 October 2026, 16:00 Israel time, on Zoom (clocks changed 25 October; [calendar notes](../guides/learning-map.md#calendar-notes))
+> - **You leave with:** a tested CRUD API for your domain
+> - **Goals:** [Predict responses and test in isolation](#learning-checkpoint)
+> - **Prerequisites:** `curl http://localhost:8000/health` prints `{"status":"ok"}`; repair: [Lecture 1](01-environment-git-docker-ai.md#completion-check) · [Python](../guides/engineering-foundations.md#python-you-need-to-read)
+> - **Product milestone:** EX1 (due Mon 9 Nov 2026, 23:59): CRUD, validation and tests now; persistence and Dockerfile next week
+> - **Time:** about 10 min before class for checks; about 2 h for the lab afterwards (estimates)
+> - **Done when:** `uv run pytest` shows `10 passed` for the demo; at least 8 pass for your record type
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -36,7 +58,9 @@
 
 ## Mission
 
-Turn last week's `/health` skeleton into a real API: create, list, read, update and delete your records. Bad input bounces off with a precise `422`, and ten tests prove it in under a second. Storage is a Python dict for now; next week it becomes a database, and `tests/test_recipes.py` stays exactly the same.
+Extend last week’s `/health` app so clients can create, list, read, update and delete records. Ten demo tests run in under a second and check responses, including `422` for bad input. Next week, replace the dict with a database without changing `tests/test_recipes.py`.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -95,18 +119,16 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
-
-- Read a request's method, path, headers, and JSON body; predict its status and response shape.
-- Explain Create, Update, and Public models, including absent fields versus explicit null values.
-- Write an isolated test that checks behavior and fails when the protected rule is broken.
+- Predict status and response shape from the method, path, headers and JSON body.
+- Explain Create, Update and Public models, including absent versus null fields.
+- Write an isolated test that fails if its rule breaks.
 
 **Predict first:** Why can deleting a missing record return 404 while DELETE remains idempotent?
 
 <details markdown="1">
 <summary>Check your prediction</summary>
 
-Idempotency is about the effect on server state, not about the response. After the first `DELETE /recipes/7`, recipe 7 is gone. A second identical DELETE leaves the state exactly as it was (still gone) and reports that with `404`. Same end state, different status code: the method is still idempotent, so a client may safely repeat it after a timeout.
+After the first `DELETE /recipes/7`, recipe 7 is gone. The second reports `404` but leaves it gone. Idempotency concerns the effect on server state, not the response, so a client can repeat this DELETE after a timeout.
 
 </details>
 
@@ -131,7 +153,7 @@ Idempotency is about the effect on server state, not about the response. After t
 
 ### HTTP: one request, one response
 
-The **client** (curl, a browser, later your frontend) asks, and the **server** (your FastAPI app) answers, like a kitchen that cooks only when an order arrives. HTTP is **stateless** at the protocol level: a request identifies the operation without requiring an ongoing conversation. Application code can still read database records or authenticated session state.
+The **client** (curl, a browser, later your frontend) sends a request. The **server** (your FastAPI app) uses the method and path to find the handler, then checks the input. HTTP is **stateless**: each request identifies the operation without requiring an ongoing conversation. Application code can still read database records or authenticated session state.
 
 ```http
 POST /recipes HTTP/1.1
@@ -147,6 +169,8 @@ content-type: application/json
 
 {"title":"Shakshuka","minutes":25,"servings":2,"ingredients":"","tags":"","id":1}
 ```
+
+Here the server accepts the fields and returns `201` with an id. Change only `minutes` to `0` and validation answers `422` instead: cooking time must be at least one minute.
 
 A request has a method, a path (plus an optional query, `?limit=10`), headers and an optional body; a response has a status code, headers and an optional body.
 
@@ -280,7 +304,7 @@ Two reading rules: after a `422`, your handler never ran; and `404 "Not Found"` 
 
 **Two-minute check, after starting the demo below:** open `/openapi.json`, find `paths` → `/recipes` → `post`, and locate its request schema and declared success response. Compare those declarations with the handler and one API test. Which part describes the request, and which running code validates it? A schema snapshot is evidence of a declared contract; it does not prove the deployed service still follows it or that a caller is authorized. Lecture 7 turns this distinction into a cross-service check.
 
-The optional [API vocabulary table](../guides/model-apis-and-decisions.md#the-names-describe-different-layers) is a reference if the similar names become confusing. No provider setup is part of this check.
+**Go deeper (optional):** Compare names in the [API vocabulary table](../guides/optional-depth.md#model-apis-and-decisions). No provider setup is needed.
 
 ## Live demo
 
@@ -294,7 +318,7 @@ uv add --dev pytest ruff httpx2
 
 **Version note:** FastAPI 0.143.3, the current release on 17 October 2026, installs `httpx` but not `httpx2` with `fastapi[standard]`. A change merged that day ([fastapi#16512](https://github.com/fastapi/fastapi/pull/16512)) adds `httpx2` to the `standard` extra from the next release. Listing it as a dev dependency makes the test requirement explicit either way. (Checked 17 October 2026.)
 
-Append to `backend/pyproject.toml`:
+Append to `backend/pyproject.toml`: `pythonpath` lets tests import `app`; `filterwarnings = ["error"]` turns deprecation warnings into failures.
 
 ```toml
 [tool.pytest.ini_options]
@@ -307,9 +331,7 @@ filterwarnings = ["error"]
 extend-select = ["I", "FAST"]
 ```
 
-`pythonpath` lets tests import `app`; `filterwarnings = ["error"]` turns deprecation warnings into failures.
-
-**2. The contract.** *State the contract.*
+**2. The contract.** *State the contract.* Look for required fields on create, optional fields on update and an id in the response.
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">backend/app/models.py</span></figcaption>
@@ -542,7 +564,7 @@ def client() -> Iterator[TestClient]:
 
 </figure>
 
-Three of the ten tests in `backend/tests/test_recipes.py`. The comment at the top is the testing strategy: the partitions each input splits into, so you can see which test protects which rule. (Writing partitions down first is inspired by MIT 6.102's [reading on testing](https://web.mit.edu/6.102/www/sp26/classes/02-testing/); EASS is not affiliated with MIT.)
+The first three tests in `backend/tests/test_recipes.py` check defaults, an unknown field and a missing id. The strategy comment splits each input into partitions so you can see which test protects each rule. (Writing partitions down first is inspired by MIT 6.102's [reading on testing](https://web.mit.edu/6.102/www/sp26/classes/02-testing/); EASS is not affiliated with MIT.)
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Partial file</span> <span class="file-example-path">backend/tests/test_recipes.py</span></figcaption>
@@ -658,7 +680,7 @@ def test_each_test_starts_empty(client):
 
 </details>
 
-*Observe the real result* (from `backend/`):
+*Observe the real result* (from `backend/`): expect `10 passed`, `All checks passed!`, and all files already formatted.
 
 ```bash
 uv run pytest
@@ -666,7 +688,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `10 passed`, `All checks passed!`, and all files already formatted. This test file stays unchanged through Lecture 10: storage changes, the contract does not.
+This test file stays unchanged through Lecture 10: storage changes, the contract does not.
 
 > **Investigate:**
 >
@@ -699,11 +721,11 @@ Build the same API for **your** record type, from your repo's `backend/`. Plan y
 
 **Optional:** practise the partition step of the [engineering studio routine](../guides/learning-map.md#engineering-studio-and-review-criteria) on your title field with a partner: valid, empty, whitespace only, missing, `null`, wrong type.
 
-> **EX1 progress:** after today you have CRUD, validation, tests, and run and test instructions. Still to come next week: persistent data and a backend Dockerfile. EX1 is due Mon 9 Nov 2026, 23:59 ([assignments](../README.md#assignments-and-deadlines)).
+> **EX1 progress:** You have CRUD, validation, tests, and run and test instructions. Next week: persistence and a backend Dockerfile. [EX1 is due Mon 9 Nov 2026, 23:59 Israel time](../README.md#assignments-and-deadlines).
 
 ## Break it on purpose
 
-Break it, run `uv run pytest` from `backend/`, read the failure, then restore the code. Predict before each run.
+Predict the failure, make one change, then run `uv run pytest` from `backend/`. Compare the result, restore the code and rerun before the next drill.
 
 **Drill 1 · Forget the forbid.** Remove `extra="forbid"` from both models. Which test fails, and what does its assertion line say?
 
@@ -753,7 +775,7 @@ The lesson: assert the body, not just the status code. Keep the file until Lectu
 
 ## Open-source track
 
-This week: **find one real issue or documentation gap** in your best candidate, and ask before doing anything big ([etiquette](../README.md#contribution-etiquette)).
+**Find one real issue or documentation gap** in your best candidate. Read CONTRIBUTING and the upstream AI policy first. [Write all maintainer-facing messages yourself](../guides/assignments-and-rules.md#contribution-etiquette).
 
 ```bash
 gh label list -R OWNER/REPO --limit 100
@@ -764,21 +786,23 @@ gh pr list -R OWNER/REPO --state all --search "words from the issue"
 ```
 
 - **Labels differ** per project, so check the list first.
-- **Read the body, who is assigned, and all comments.** If someone is assigned or an open PR already fixes it, move on. On 16 October 2026, one documentation issue in a large project already had two competing open PRs.
-- **Documentation gaps count.** Follow the project's tutorial in a fresh folder; a step that fails or assumes unexplained knowledge is a candidate.
-- **Ask first** for anything beyond a typo: describe what you found and propose a fix, in your own words.
+- **Read the issue, assignee and comments.** Move on if it’s assigned or an open PR addresses it. On 16 October 2026 one large project’s documentation issue already had two competing open PRs.
+- **Documentation gaps count.** Try the tutorial in a fresh folder. Look for steps that fail or assume unexplained knowledge.
+- **Ask first** for anything beyond a typo: describe what you found and propose a fix.
 
-**Read one real review first** (about 10 min). In your candidate, find a merged PR from an outside contributor with real review discussion, for example with `gh pr list -R OWNER/REPO --state merged --search "comments:>3" --limit 10`; a head branch shown as `user:branch` usually came from a fork. Open it with `gh pr view NUMBER -R OWNER/REPO --comments`. In your README shortlist row, note two things the reviewers asked for and three norms of the project: are tests required, is a changelog entry needed, and is there a commit-message or sign-off (DCO) rule? This step is inspired by [Missing Semester 2026, "Beyond the Code"](https://missing.csail.mit.edu/2026/beyond-code/) and Stanford's [CS146S](https://themodernsoftware.dev/); EASS is not affiliated with either.
+**Read one real review first** (about 10 min). Find a merged outside PR with discussion: `gh pr list -R OWNER/REPO --state merged --search "comments:>3" --limit 10`. A `user:branch` head usually indicates a fork. Run `gh pr view NUMBER -R OWNER/REPO --comments`. In your README shortlist, note two reviewer requests and three project norms: tests, changelog entries and commit-message or sign-off (DCO) rules. Inspired by [Missing Semester 2026, "Beyond the Code"](https://missing.csail.mit.edu/2026/beyond-code/) and Stanford's [CS146S](https://themodernsoftware.dev/); EASS is not affiliated with either.
 
 Add the issue URL and your plan to your README. In Lecture 3 you reproduce it and open PR #1.
 
 ## Working with AI assistants
 
+Try one task by hand or with an assistant. Use only synthetic examples.
+
 1. **Tests first.** "Here are my models and route table. Write pytest tests with a `client` fixture, including 404 and 422 cases. Don't write the routes." Run them before the routes exist: they must fail.
 2. **Nasty inputs.** "List ten invalid JSON bodies for this model, each with the Pydantic v2 error `type` you expect." Send them and compare with the real `detail[0]["type"]`.
-3. **Explain a 422.** Paste the full JSON and ask which field broke the contract.
+3. **Explain a 422.** Paste the full example JSON and ask which field broke the contract.
 
-From this week, use the longer [work order](../guides/agent-driven-development.md#one-work-order-template): now that you have tests, add `Acceptance` and `Stop` to Lecture 1's five lines. An example for an optional feature (it is also a fine stretch goal):
+From this week, add `Acceptance` and `Stop` to Lecture 1's five-line work order ([optional template](../guides/optional-depth.md#agent-driven-development)). Here's a stretch feature:
 
 ```text
 Outcome:      GET /recipes?tag=vegan returns only recipes whose comma-separated
@@ -796,7 +820,7 @@ Stop:         if the change seems to need a new dependency or a model
               change, stop and report
 ```
 
-Run the new test **before** the change and read why it fails. If it already passes, record *already satisfied* and stop; never manufacture a failure. Afterwards, add one line to your README's `## AI use` note: the tool, what it produced, and the command you ran to check it.
+Inspect the diff. Run the test **before** the change. Explain the failure or record *already satisfied* and stop; never manufacture a failure. Verify the change yourself. Log tool, help and command in your [README AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
 **Spot the outdated suggestion.** Each of these raises a deprecation warning, which `filterwarnings = ["error"]` turns into a failing test:
 
@@ -826,6 +850,8 @@ Expected: `N passed` (N is at least 8), `All checks passed!`, `404`, and `422`. 
 | One issue or documentation gap noted for your open-source candidate, plus the review norms you read | README shortlist row | [Open-source track](#open-source-track) |
 
 **Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+
+**Explain after:** Without reading the code, trace the missing field. Which check distinguishes “route missing” from “recipe missing”?
 
 ## Quick quiz
 
@@ -886,12 +912,17 @@ Expected: `N passed` (N is at least 8), `All checks passed!`, `404`, and `422`. 
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>Try PUT, filters, parametrized tests or HTTPie</summary>
+
 Optional, after your tests pass:
 
 - Add `PUT /recipes/{recipe_id}` that replaces the whole record (a `RecipeCreate` body), and test that two identical PUTs leave the same state.
 - Add the `?tag=` filter from the work order above, or a `q` query parameter that filters titles case-insensitively, each with a test that fails first.
 - In your own product, convert an invalid-bodies loop to `@pytest.mark.parametrize`, so each bad body is reported as its own test. **Simpler is enough:** the loop is fine for the course demo, whose checker expects exactly ten tests; parametrizing changes that count, so do it only in your own repo.
 - Try HTTPie: `uvx --from httpie http POST :8000/recipes title=Soup minutes:=40` (`:=` sends a JSON number).
+
+</details>
 
 ## Common pitfalls
 
@@ -904,6 +935,9 @@ Optional, after your tests pass:
 - **A test passes alone but fails in the full run** → shared state → use the fixture override.
 
 ## Instructor notes
+
+<details markdown="1">
+<summary>Teaching sequence and timing</summary>
 
 Suggested flow, with a minute budget per segment (estimates):
 
@@ -921,6 +955,8 @@ Suggested flow, with a minute budget per segment (estimates):
 
 Emphasize that the contract is the product and storage is a detail; keep the 204-versus-404 debate short. Students get stuck on the JSON content type, PATCH semantics (unset versus `null`), and tests that only check status codes.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [FastAPI: testing](https://fastapi.tiangolo.com/tutorial/testing/). Read with two questions: what does `TestClient` replace, and what can it not tell you about a real server? How do you send a JSON body from a test?
@@ -933,7 +969,7 @@ Emphasize that the contract is the product and storage is a detail; keep the 204
 - [MDN: HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods) and [status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status)
 - [pytest: fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html)
 - [RFC 7396: JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396), the alternative meaning of `null` in a PATCH
-- Course sites that go further on testing and API design: [Further study](../guides/further-study.md)
+- Course sites that go further on testing and API design: [Further study](../guides/optional-depth.md#further-study)
 
 ---
 

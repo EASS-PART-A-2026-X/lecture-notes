@@ -2,13 +2,35 @@
 
 <!-- {% raw %} -->
 
-[Course guide](../README.md) · [Software factory lab](software-factory-lab.md) · [Agent-driven engineering](agent-driven-development.md) · [Submission evidence](submission-evidence.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Decision lab](#make-the-next-delivery-decision)
 
-**Optional depth, not an extra EX3 requirement.** Study this after the three-service product works. You do **not** need a particular assistant, three agents, Airflow, a dashboard, cloud hosting, or a paid model. The required EX3 product and its [English-narrated demo recording](../README.md#ex3-recorded-demo-in-english-required) remain unchanged by this optional extension.
+*Optional · not graded* — **Can one green revision approve another?**
 
-A coding agent can change a file. A software factory must also identify the candidate, check its behavior, keep the evidence and respect the person's delivery decision. This guide follows that whole path.
+<figure class="lesson-trace">
+  <figcaption>One delivery decision</figcaption>
+  <ol>
+    <li>A developer submits a commit.</li>
+    <li>Tests record the commit ID and result.</li>
+    <li>The release system checks the ID and approval.</li>
+  </ol>
+</figure>
 
-**You will be able to:** separate the four responsibilities, follow one work order through a failed check and a repair, and decide what evidence permits the next step. Allow about 20 minutes to read and try the decision lab (estimate); the optional project challenge takes longer.
+The report says commit A passed. The proposed release points to A.
+
+**Predict first:** Change only the proposed commit to B. Does the report still cover the release?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. The report still names A. Check B and record its full commit ID (SHA). Even a passing result for B does not authorize delivery.
+
+</details>
+
+**After your three-service product works:** allow about 20 minutes to read and try the decision lab (estimate); the optional project challenge takes longer. No specific assistant, three-agent team, Airflow installation, dashboard, cloud hosting or paid model is required.
+
+EX3 [submission evidence](submission-evidence.md) and the [required English-narrated recording](assignments-and-rules.md#ex3-recorded-demo-in-english-required) stay the same.
+
+**You will be able to:** separate four responsibilities, trace a failed check and repair, and decide what the evidence permits next.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -64,7 +86,7 @@ This describes **two systems to build** and **two operational responsibilities**
 | **Product** — build | Solve the user's problem with the three application services | A real browser flow, persisted data and observable failure/recovery |
 | **Software factory** — build | Turn a work order into a checked candidate | The work order, exact revision, diff, test results and review findings |
 | **FactoryOps / Mission Control** — operate | Manage attention, limits, stopping and delivery decisions | Budget remaining, failed checks, actual worker state and an identified decision maker |
-| **DevOps / platform** — operate | Execute, isolate, verify and deploy both systems | Effective permissions, runner/environment identity, exit status and deployment revision |
+| **DevOps / platform** — operate | Run, isolate, verify and deploy both systems; manage CI runners and caching | Effective permissions, runner/environment identity, exit status and deployment revision |
 
 The product and the factory are both software: each can have its own source history, tests, dependencies and releases. In a small student project all four concerns may share one repository or terminal. Their **responsibilities and trust boundaries** still need names: who proposes, who checks, who decides, and what enforces the decision?
 
@@ -103,6 +125,8 @@ If checks then fail, repair within the remaining budget and verify the new revis
 </div>
 
 This lab evaluates fixed, synthetic receipts in your browser. It runs no agent, command, merge or deployment. Its conservative teaching policy simplifies real release controls; it does not establish a security boundary.
+
+**Explain after:** Without looking at the receipt, say who may approve delivery once checks and review are clear for the current SHA. What evidence beyond that approval would prove this revision is running?
 
 ## Three different questions: production, knowledge, authority
 
@@ -195,7 +219,7 @@ Do not infer that the system has formal safe interruptibility, cryptographically
 Only attempt this *after* your required three-service product works. One small, honest work-order loop is more educational than an elaborate multi-agent animation.
 
 1. **Baseline:** choose one real, narrow defect or feature in your EX3 product and capture its original behavior and failing or missing check.
-2. **Work order:** write goal, allowed files/tools, non-goals, acceptance check, attempt/time budget, and who may authorize a PR or merge.
+2. **Work order:** use [Agent-driven engineering](agent-driven-development.md) to specify the goal, allowed files/tools, non-goals, acceptance check, attempt/time budget, and who may authorize a PR or merge.
 3. **Candidate:** use one bounded agent or scripted loop in a branch/worktree; keep the exact resulting SHA. Extra agents are optional and must have distinct roles or evidence of benefit.
 4. **Verification:** execute an independent test against that SHA; include a negative/failure case. Record commands, status, and relevant logs with secrets redacted.
 5. **FactoryOps:** show where a person can see progress, the budget remaining, a failed check and the reason, and how the process actually stops. A simple CLI is enough.
@@ -219,7 +243,7 @@ delivery: local candidate | PR opened | merged | released (report ONLY the actua
 retention: <durable evidence location; snapshot/log expiry; recovery procedure>
 ```
 
-This challenge carries **no new deadline, required framework, mandatory fourth service, or substitute for the open-source upstream PR rule**. If you demonstrate it in your [required English-narrated EX3 video](../README.md#ex3-recorded-demo-in-english-required), show it *after* the real product flow and keep the product, failure and verification coverage intact.
+This challenge adds **no deadline, grade weight, prescribed framework or required fourth service**. You still need three application services and [at least three qualifying merged upstream PRs per student](assignments-and-rules.md#open-source-contribution-rule-and-evidence). If you demonstrate it in your [required English-narrated EX3 video](assignments-and-rules.md#ex3-recorded-demo-in-english-required), show it *after* the real product flow and keep the product, failure and verification coverage intact.
 
 ## Check your understanding
 

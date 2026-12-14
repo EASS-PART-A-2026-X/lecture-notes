@@ -3,15 +3,37 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 8](08-docker-compose.md) · [Next: Lecture 10 →](10-ci-security-release.md)
 
+**Which retry can create a duplicate?**
+
+<figure class="lesson-trace">
+  <figcaption>One paste, no reply</figcaption>
+  <ol>
+    <li>The AI service extracts a recipe.</li>
+    <li>The backend saves it.</li>
+    <li>The reply gets lost on its way to the frontend.</li>
+  </ol>
+</figure>
+
+The user reloads the list and finds one recipe.
+
+**Predict first:** Instead of reloading, the frontend repeats `POST /recipes/from-text` once. If it succeeds, how many rows has one paste created?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Two. The first save survived the lost reply. The repeated create writes a second row. Repeating only `POST /extract` can repeat model work and cost, but it stores nothing. [Compare the three cases](#is-it-safe-to-repeat).
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Monday 14 December 2026, 16:00 Israel time, on Zoom
-> - **You leave with:** failure tests for the main ways the AI path can break, and a small evaluation dataset with committed results
-> - **Goals:** decide which single layer retries each failure, map every agent failure to a status code with a test, and score your AI feature against a baseline ([details](#learning-checkpoint))
-> - **Prerequisites:** the Lecture 8 stack is healthy after `docker compose up --build --wait`, and Lecture 7's backend tests pass; repair: [Lecture 8 completion check](08-docker-compose.md#completion-check)
-> - **Product milestone:** EX3 (due Mon 11 Jan 2027, 23:59) asks for "automated and failure tests" and "a small AI evaluation dataset with results"; today you build both
-> - **Time:** prerequisite check and warm-up about 15 min before class; lab about 2–3 h in and after class (estimate)
-> - **Done when:** `uv run pytest` prints `26 passed` in `backend/` (25 without Lecture 7's contract test) and `13 passed` in `ai-service/`, and `uv run python -m evals.run_evals` prints a table with an Averages row
+> - **You leave with:** failure tests and committed evaluation results
+> - **Goals:** limit retries, verify responses, compare scores ([details](#learning-checkpoint))
+> - **Prerequisites:** `docker compose up --build --wait` succeeds; Lecture 7 backend tests pass. Repair: [Lecture 8](08-docker-compose.md#completion-check)
+> - **Product milestone:** EX3 (due Mon 11 Jan 2027, 23:59) requires automated and failure tests and a small AI evaluation dataset with results.
+> - **Time:** about 15 min checks and warm-up before class; about 2–3 h lab during and after class (estimates)
+> - **Done when:** `uv run pytest` shows `26 passed` in `backend/` (25 without Lecture 7's contract test), `13 passed` in `ai-service/`; `uv run python -m evals.run_evals` prints an Averages row
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -38,7 +60,9 @@
 
 ## Mission
 
-Today you break your stack on purpose: stop the AI service mid-demo, feed the model garbage, let it loop, make it slow. Every failure ends with a test, a status code and a sentence a user can act on. You also measure the AI feature's quality and apply stopping rules to its work and usage.
+Stop the AI service, feed the model junk, make it loop or slow it down. Give each failure a test, a status code and a message the user can act on. Limit time and usage, then measure answer quality against a baseline.
+
+[Start the lab](#hands-on-lab) · [Check your work](#completion-check)
 
 ## Before you start
 
@@ -103,20 +127,11 @@ Every term here is also in the course [glossary](../guides/engineering-foundatio
 
 ## Learning checkpoint
 
-By the end, you should be able to:
+**You will be able to:**
 
-- Apply Recipe Box's selective retry policy without duplicating a saved record or multiplying unbounded work.
-- Distinguish deterministic control tests, baseline scores, real-model evaluations, and unseen cases.
-- Record the configuration, observed quality, usage, and failure behavior before and after one change.
-
-**Predict first:** Why can retrying stateless extraction be acceptable while retrying the surrounding create operation may duplicate a record?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-`POST /extract` stores nothing. Repeating it repeats model work and cost, but the database ends in the same state. `POST /recipes/from-text` writes a row. If the first attempt committed and only its reply was lost, a retry writes a second row: a duplicate recipe. [Is it safe to repeat?](#is-it-safe-to-repeat) draws the three cases.
-
-</details>
+- Limit retries without duplicating writes or multiplying work.
+- Distinguish control tests, baseline scores, real-model evaluations and unseen cases.
+- Record settings, quality, usage and failures before and after one change.
 
 > **Warm-up from earlier classes:** answer from memory, then check. Ungraded.
 >
@@ -139,7 +154,7 @@ By the end, you should be able to:
 
 ### The main ways the AI path fails
 
-"Paste a recipe" looks like one button, but it crosses three processes and a model. Each row is one failure class:
+One paste crosses three processes and a model. A refused connection might work on the next attempt. An invalid reply after the agent has exhausted its retries won't get another try from the backend: that would multiply the work. For each failure, ask what already ran and which layer, if any, should try again.
 
 | Failure | How it shows up | Backend retries? | User finally gets |
 |---|---|---|---|
@@ -234,7 +249,7 @@ frontend      "Paste a recipe" read timeout: 100 s
       model       UsageLimits: 5 loop steps, 5 tool calls, 20,000-token threshold
 ```
 
-91.5 s is not a hard ceiling. HTTPX timeouts apply **per phase**, and the read timeout restarts whenever a chunk of the reply arrives, so a server that trickles bytes can hold one attempt longer than 30 s ([HTTPX timeouts](https://www.python-httpx.org/advanced/timeouts/)). A whole-request deadline is a [stretch goal](#stretch-goals); the [system walkthrough](../guides/system-walkthrough.md#budget-time-across-the-whole-request) shows the same budget across all three services.
+91.5 s is not a hard ceiling. HTTPX timeouts apply **per phase**, and the read timeout restarts whenever a chunk of the reply arrives, so a server that trickles bytes can hold one attempt longer than 30 s ([HTTPX timeouts](https://www.python-httpx.org/advanced/timeouts/)). A whole-request deadline is a [stretch goal](#stretch-goals); the optional [system walkthrough](../guides/optional-depth.md#system-walkthrough) traces this budget, validation, the commit and failures across all three services.
 
 <figure class="course-diagram course-diagram--wide">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Retry timeline diagram, scroll horizontally">
@@ -385,9 +400,11 @@ The counts and costs are invented: arithmetic, not a model benchmark.
 
 **Before comparing:** fix the task rubric, quality floor, important input slices, latency limit and data policy. Tune thresholds on development cases, freeze the configuration, then use separate held-out cases. Record a confusion matrix for routing, deferral/escalation rates, end-to-end success and p50/p95 latency. Small samples have uncertainty; these hundred invented outcomes are arithmetic, not measured evidence or a production acceptance standard.
 
-**Five-minute discussion:** what would you conclude if the candidate had 97 successes overall but performed worse on Hebrew inputs, or violated your latency limit? An average alone cannot establish every agreed constraint. [The offline routing lab](../guides/model-apis-and-decisions.md#offline-lab-confidence-is-a-routing-input-not-permission) checks policy branches with seven tests; it does not supply the quality evidence in this comparison.
+**Five-minute discussion:** what would you conclude if the candidate had 97 successes overall but performed worse on Hebrew inputs, or violated your latency limit? An average alone cannot establish every agreed constraint. The optional [offline routing lab](../guides/optional-depth.md#model-apis-and-decisions) checks policy branches with seven tests; it does not supply the quality evidence in this comparison.
 
 ## End-to-end agent evaluations
+
+**Optional; not graded:** [Skip to Live demo](#live-demo).
 
 A valid extraction is only one part of a working product. The browser might still show
 an error, the backend might save two recipes, or a restart might lose the saved row.
@@ -453,13 +470,15 @@ repair, and compare baseline and candidate on the same development tasks. Reserv
 separate tasks for the final check. An offline fake can rehearse this procedure;
 label it as control-flow evidence rather than measured real-model quality.
 
+[Systems reasoning clinics](../guides/optional-depth.md#systems-reasoning) extend this exercise to whole-journey budgets, fan-out and repeated trials.
+
 ## Live demo
 
 > **Note:** course CI extracts and runs two blocks on this page: `tests/test_usage_limits.py` above and `eval_clinic.py` in the clinic. Every other block was assembled on top of Lectures 3, 6 and 7 and run by hand on 17 October 2026 (Python 3.14, pydantic-ai-slim and pydantic-evals 2.57.0, tenacity 9.2.1, httpx 0.28.1). Newer versions may print slightly different text.
 
-**1. Show the problem.** *Observe the real result.* On the Lecture 8 stack, stop the ai-service and paste a recipe.
+**1. Show the problem.** *Observe the real result.* On the Lecture 8 stack, a paste should normally succeed.
 
-**Predict:** how many times does the backend call the ai-service before the user sees an error?
+**Predict:** if you stop the ai-service and paste, how many times does the backend call it before the user sees an error? Now try it.
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -468,7 +487,7 @@ Once. Lecture 7's client has no retries, so one blip, such as a restart that tak
 
 </details>
 
-**2. Bounded retries, one layer.** *Make the smallest change.* From `backend/`, run `uv add tenacity`, then edit the client:
+**2. Bounded retries, one layer.** *Make the smallest change.* Look for a three-attempt limit on transient failures only. From `backend/`, run `uv add tenacity`, then edit the client:
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Partial file</span> <span class="file-example-path">backend/app/ai_client.py</span></figcaption>
@@ -593,6 +612,8 @@ GOOD = {
 
 </figure>
 
+Both recovery cases should return `201`; the call counts distinguish them.
+
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Partial file</span> <span class="file-example-path">backend/tests/test_from_text.py</span></figcaption>
 
@@ -669,7 +690,7 @@ def test_timeout_is_retried_then_succeeds(client, fake_ai):
 
 **4. Predict, then measure.** With 0.5 s and then 1 s of backoff, how long do three refused attempts take? Write your guess down; drill 3 measures it on the real stack, and its reveal has the answer.
 
-**5. Map every agent failure.** *State the contract.* In `ai-service/app/agent.py`, import `UsageLimits` from `pydantic_ai` and add `LIMITS = UsageLimits(request_limit=5, tool_calls_limit=5, total_tokens_limit=20_000)`, then (from `ai-service/`):
+**5. Map every agent failure.** *State the contract.* Look for HTTP responses instead of uncaught exceptions. In `ai-service/app/agent.py`, import `UsageLimits` from `pydantic_ai` and add `LIMITS = UsageLimits(request_limit=5, tool_calls_limit=5, total_tokens_limit=20_000)`, then (from `ai-service/`):
 
 <figure class="file-example file-example--long" markdown="1">
 <figcaption><span class="file-example-action">Update file</span> <span class="file-example-path">ai-service/app/main.py</span></figcaption>
@@ -1139,6 +1160,8 @@ if __name__ == "__main__":
 
 </figure>
 
+Expect two passing tests: 8–10 cases and a baseline report that scores every case without crashing.
+
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">File example</span> <span class="file-example-path">ai-service/tests/test_evals.py</span></figcaption>
 
@@ -1257,7 +1280,7 @@ For a real model, run each case several times: `evaluate_sync(..., repeat=3)` re
 > **EX3 progress:** EX3 asks for "a small AI evaluation dataset with results". Record each row in your README with the date, the exact `AI_MODEL` value and the settings:
 >
 > 1. **Always:** the offline baseline row (`AI_MODEL` unset). It is free and also runs in CI.
-> 2. **Recommended:** a free local-model row. With Ollama running on your machine, from `ai-service/`: `AI_MODEL=ollama:<tag> OLLAMA_BASE_URL=http://localhost:11434/v1 uv run python -m evals.run_evals`. The host uses `localhost`; inside Compose the same server is `http://host.docker.internal:11434/v1` ([Reach a host model server from Compose](../guides/local-inference.md#reach-a-host-model-server-from-compose)).
+> 2. **Recommended:** a free local-model row. With Ollama running on your machine, from `ai-service/`: `AI_MODEL=ollama:<tag> OLLAMA_BASE_URL=http://localhost:11434/v1 uv run python -m evals.run_evals`. The host uses `localhost`; inside Compose the same server is `http://host.docker.internal:11434/v1` ([optional host setup for Compose](../guides/optional-depth.md#local-inference)).
 > 3. **If you already have access:** any hosted model, as `AI_MODEL=openai:<model-id>`. Take a current ID from [A dated model landscape](../guides/models-and-ai-literacy.md#a-dated-model-landscape) and check the provider's deprecation page on the day you run it.
 >
 > A row can look like this (the baseline numbers are from a real run of the nine cases above):
@@ -1270,7 +1293,9 @@ For a real model, run each case several times: `evaluate_sync(..., repeat=3)` re
 
 ## Evaluation clinic: audit the score
 
-**Optional 25-minute studio, no model or API key needed.** Use this before trusting your first results table. It strengthens the existing evaluation exercise; it adds no graded deliverable. A green harness establishes that measurement runs, not that the measurement represents useful behavior.
+**Optional; not graded:** [Skip to Hands-on lab](#hands-on-lab) for the core failure tests, evaluation dataset and results.
+
+**25-minute studio, no model or API key needed.** Use this before trusting your first results table. A green harness shows that measurement runs, not that it measures useful behavior.
 
 > **Note:** six words this clinic uses.
 >
@@ -1429,6 +1454,8 @@ pass@3 asks "can it ever do this?"; pass^3 asks "can a user rely on it every tim
 
 The one-paragraph result note can say: **hypothesis → fixed setup/cases → baseline versus candidate by slice → one inspected failure → decision and limitation**. This provides useful evidence even when the candidate is rejected or a paid model is unavailable.
 
+[Engineering contracts](../guides/optional-depth.md#engineering-contracts) connects this evidence to the tools that read your configuration and evaluate reusable procedures.
+
 ## Hands-on lab
 
 Apply each step to **your** domain. Plan your time:
@@ -1507,7 +1534,7 @@ Every command runs from the directory the step names.
 
 ## Break it on purpose
 
-Each drill: predict, run, then open the explanation. Restore the code after each one.
+Predict the symptom, run the drill, then compare your result with the explanation. Restore the code or services and rerun the check after each drill.
 
 **Drill 1: stack the retries.** "502 is a gateway error, so retry it": set `TRANSIENT_STATUS = {502, 503, 504}` and run `uv run pytest` in `backend/`. **Predict:** which test fails, and what does one bad answer now cost?
 
@@ -1557,25 +1584,25 @@ docker compose up --wait
 
 ## Open-source track
 
-Follow-ups week, plus a spare contribution if one stalls ([what counts as merged](../README.md#what-counts-as-merged)).
+**Follow up on open reviews.** Check [which merges count](../guides/assignments-and-rules.md#what-counts-as-merged).
 
 1. List what is open: `gh search prs --author=@me --state=open --json url,repository,updatedAt`.
 2. For each review: restate every request, change one item at a time with the project's tests passing, and disagree politely, with reasons.
 3. No response yet? At most one polite ping, if CONTRIBUTING allows it.
-4. Count *merged* PRs honestly. If three by the deadline in the [calendar](../README.md#calendar-and-13-meeting-schedule) looks unlikely, start another focused contribution now. Before you open a new PR, re-check on that day that the repository has more than 10,000 stars.
+4. Fewer than three merges likely by the [deadline](../README.md#assignments-and-deadlines)? Start another focused contribution now. Re-check for more than 10,000 stars on opening day (see the [calendar](../README.md#calendar-and-13-meeting-schedule)).
 
-You write every maintainer-facing word yourself ([contribution etiquette](../README.md#contribution-etiquette)).
+You write every maintainer-facing word yourself ([contribution etiquette](../guides/assignments-and-rules.md#contribution-etiquette)).
 
 ## Working with AI assistants
 
-Use [trace → case → evaluation → repair](../guides/agent-driven-development.md#from-trace-to-improvement) to diagnose one failure and measure one change. A deterministic fake tests the agent's control flow; a real-model evaluation measures output quality on the selected cases.
+Work manually or with an assistant: trace one failure, turn it into a case and measure one repair. A fake tests control flow; real-model evaluations measure quality on the chosen cases.
 
 - **Failure inventory first.** "Here are my `ai_client.py` and tests. List every way `/extract` can fail and which layer, if any, should retry it. No code yet." *Verify:* against your table; retrying one failure class at two layers is wrong.
 - **One proving test.** "Write a parametrized test proving 429 and 502 are tried once, using `httpx.MockTransport`." *Verify:* drill 1 must make it fail.
 - **Eval inputs, not answers.** Ask for messy inputs; you write the expected outputs.
 - **Spot the outdated suggestion.** `result.usage()` was v1; in v2 it is a property, and calling it raises `TypeError: 'RunUsage' object is not callable`. `request_tokens`/`response_tokens` are now `input_tokens`/`output_tokens`.
 
-A work order for step 5's provider mapping, in the [course template](../guides/agent-driven-development.md#one-work-order-template):
+Step 5's provider mapping, using the [optional work-order template](../guides/optional-depth.md#agent-driven-development):
 
 ```text
 Outcome:      POST /extract answers 500 "AI provider failed" when the model provider fails
@@ -1588,7 +1615,7 @@ Acceptance:   test_provider_failure_is_500_not_retried fails before the change,
 Stop:         if any existing test needs a new expected status, stop and report
 ```
 
-Your README's AI-use note gets one line for today, for example: "Assistant drafted the provider-failure test; I checked it fails before the change and reviewed the except order."
+Read the diff, run the checks yourself and update your README's [AI-use note](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility), for example: "Assistant drafted the provider-failure test; I checked it fails before the change and reviewed the except order."
 
 **Review an AI-generated diff.** An assistant proposes this change to "make paste more reliable". Mark each defect with the drill or test that catches it:
 
@@ -1645,7 +1672,9 @@ docker compose up --wait
 | `curl` prints `503 in` a few seconds, not 30 or more | the curl line | [Drill 3](#break-it-on-purpose) |
 | The UI shows a friendly sentence with the ai-service stopped and with the backend stopped | a screenshot or a sentence in your README failure table | [Lecture 7 frontend](07-third-service-contracts.md#live-demo) |
 
-**Not yet?** Repair and re-run before starting the next lecture's lab; later layers assume this one works.
+**Not yet?** Repair and rerun before the next lab.
+
+**Explain after:** Without the table, trace a read timeout on `POST /extract`. Who retries, and how many calls can your test see? Why can that cost money even with no new row? Contrast a lost reply after a save.
 
 ## Quick quiz
 
@@ -1714,6 +1743,9 @@ Weak: "It returns True for timeouts and connect errors and for 503 or 504." That
 
 ## Stretch goals
 
+<details markdown="1">
+<summary>When to add tighter retry controls or per-slice results</summary>
+
 Optional; each one says when it is worth doing.
 
 - **Jitter** (after the core lab works): tenacity's `wait_random_exponential`, so many clients don't retry in lockstep. **Simpler is enough:** with one frontend and one backend, fixed exponential backoff is fine.
@@ -1721,6 +1753,8 @@ Optional; each one says when it is worth doing.
 - **Circuit breaker** (if logs show long ai-service outages): after 5 failures in a row, answer 503 for 30 s without calling out.
 - **Idempotency key** on `POST /recipes/from-text` (before you ever add a frontend retry): a repeat with the same key returns the same recipe.
 - **Per-slice results** (after your dataset has two slices): use each case's `slice` metadata to print passed/total per slice next to the averages.
+
+</details>
 
 ## Common pitfalls
 
@@ -1738,6 +1772,9 @@ Optional; each one says when it is worth doing.
 
 ## Instructor notes
 
+<details markdown="1">
+<summary>Teaching plan, timing and exit ticket</summary>
+
 Suggested flow (minutes are estimates):
 
 1. Prerequisite check and warm-up review (5 min). Stop the ai-service on the Lecture 8 stack after collecting predictions (5 min).
@@ -1753,6 +1790,8 @@ Stress one rule: each failure class is retried by exactly one layer, because eve
 
 Course CI extracts `tests/test_usage_limits.py` and `eval_clinic.py` from this page and runs them in a restricted Linux verification image (Python 3.14); the other blocks are checked by hand assembly on top of Lectures 3, 6 and 7, which takes about ten minutes after a library upgrade.
 
+</details>
+
 ## Read more
 
 **Before the lab (≤15 min):** [Tenacity documentation](https://tenacity.readthedocs.io/en/latest/). Guiding questions: which argument decides *whether* to retry, and which decides *how long* to wait? What does tenacity raise when it gives up without `reraise=True`?
@@ -1763,11 +1802,7 @@ Course CI extracts `tests/test_usage_limits.py` and `eval_clinic.py` from this p
 - [Pydantic AI usage limits](https://pydantic.dev/docs/ai/core-concepts/agent/#usage-limits) and [Pydantic Evals](https://pydantic.dev/docs/ai/evals/evals/).
 - [HTTP 429 Too Many Requests (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429).
 - Lost replies and duplicate work, inspired by MIT 6.5840's [notes on RPC failure](https://pdos.csail.mit.edu/6.824/notes/l-rpc.txt) (Spring 2026). Guiding question: in `from-text`, which component can confirm that a recipe was saved, and where would a duplicate appear if the frontend retried?
-- **Whole-journey reliability:** [Systems reasoning clinics](../guides/systems-reasoning.md#count-the-user-outcome) cover user-journey budgets, fan-out arithmetic and repeated agent trials.
-- **Model serving:** [Visual inference engineering](../guides/inference-engineering.md) covers model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production, with worked visual exercises.
-- **Serving measurements:** [Local inference](../guides/local-inference.md#measure-and-diagnose) separates load, queue, prefill, and decode time; its synthetic example supports analysis without a model download. Compare task quality as well as tokens per second.
-- **Engineering practice:** [Manifests, skills and evals: engineering contracts](../guides/engineering-contracts.md) connects this lecture to configuration consumers, reusable procedures, evidence, and current agent-engineering guidance.
-- **Visual review:** [Visual system walkthrough: one request, end to end](../guides/system-walkthrough.md) connects this checkpoint to service ownership, validation, the commit boundary, and failure evidence.
+- **Model serving:** [Visual inference engineering](../guides/optional-depth.md#inference-engineering) covers model choice, attention, quantization, caching, speculation, batching, parallelism, modalities and production. Compare task quality as well as tokens per second. The Local inference guide's synthetic example separates load, queue, prefill and decode time without a model download.
 
 ---
 

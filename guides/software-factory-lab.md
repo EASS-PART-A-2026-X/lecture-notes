@@ -2,11 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course guide](../README.md) · [Agent-driven engineering](agent-driven-development.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Replay a change](#part-a--replay-a-complete-change)
 
-**When:** Parts A and B after Lecture 2 or 3, about 45–60 minutes in total (estimate). Part C's outage drill needs the three services, so do it after Lecture 7. Revisit the delivery milestones in Lecture 10. This is formative practice with a separate demonstration repository; it adds no assignment or infrastructure requirement.
+*Optional · not graded* — **Did a passing replay ship?**
 
-**Related:** [Manifests, skills and evals](engineering-contracts.md) turns the same ideas into manifests, Docker reference checks and a skill-comparison exercise.
+<figure class="lesson-trace">
+  <figcaption>Following one commit</figcaption>
+  <ol>
+    <li>A patch changes a calculation.</li>
+    <li>The tests check the change.</li>
+    <li>Git sends the commit to a repository.</li>
+  </ol>
+</figure>
+
+Pushing a tested branch to GitHub makes it visible there.
+
+**Predict first:** Change only the destination to a repository on your laptop. What did the replay deliver?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+A local copy of the commit. The tests really ran, but Git sent nothing to GitHub. That proves local delivery only, not a pull request, merge or deployment.
+
+</details>
+
+**When:** Parts A and B after Lecture 2 or 3, about 45–60 minutes total (estimate). Part C's outage drill needs all three services, so wait until after Lecture 7. Revisit delivery milestones in Lecture 10. The replay uses a separate demo repository. No new assignment or infrastructure is required.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -37,7 +57,7 @@ A software factory turns a request into a candidate, checks that candidate, and 
 > - show how review can find a gap after tests pass;
 > - tell a local replay, a GitHub PR, a merge, and a deployed product apart as milestones.
 
-**Predict first:** a factory run ends with "7 tests passed" and a reviewer verdict of "approve". Name two things those two facts do *not* tell you.
+**Predict:** A factory run ends with "7 tests passed" and a reviewer verdict of "approve". Name two things those two facts do *not* tell you.
 
 <details markdown="1">
 <summary>Check your prediction</summary>
@@ -105,6 +125,8 @@ You will first run a small local fixture replay. It uses scripted agent outputs;
 
 Use a separate directory outside your product. You need Git and [uv](https://docs.astral.sh/uv/); dependency installation needs network access. The pinned example uses Python 3.12, independently of your course product's Python version; uv provisions that interpreter if needed.
 
+The `local` replay runs with your permissions, without isolation. Use only this known fixture in a shell without secrets. You need no model key, GitHub token, Docker, Airflow or Rust.
+
 ### Read before you run
 
 The replay does **not** touch Recipe Box. It adds one function, `percent_change`, to a tiny `calc` package. Spend ten minutes reading these files at the pinned commit, in order, before you run anything:
@@ -131,7 +153,7 @@ uv run swfactory demo
 
 With the GitHub CLI, `gh repo clone zozo123/ariflow-swfactory` does the same as the first line. `git checkout` with a commit id prints a "detached HEAD" notice: that is expected, because you checked out a commit rather than a branch.
 
-This snapshot was replayed on **16 October 2026**. It needs no model key, GitHub token, Docker, Airflow, or Rust. The replay makes local Git changes in its demonstration workspace and delivers to a local remote; it opens no GitHub PR. Its fixture approvals are automatic, not human approval evidence.
+This snapshot was replayed on **16 October 2026**. The replay makes local Git changes in its demonstration workspace and delivers to a local remote; it opens no GitHub PR. Its fixture approvals are automatic, not human approval evidence.
 
 Expected observations:
 
@@ -244,11 +266,13 @@ No. Inspect what the file records and label the result **local delivery**. A rea
 
 </details>
 
+**Explain after:** From memory, what did the replay deliver? If a maintainer approved a real upstream PR, what record would show that the change reached the project’s main development branch?
+
 ## Part B — commission a change in your product
 
-Use the course's worked task, the [tag filter](agent-driven-development.md#one-work-order-template): `GET /recipes?tag=<tag>` returns only recipes whose comma-separated `tags` contain the tag, ignoring case, and an unknown tag returns `200` with `[]`. Adapt the names to your own domain if your product differs. Keep this experiment on a branch in your own product repository. Use your available assistant, or implement it by hand; the verification exercise is the same.
+On a branch in your own product, adapt the tag filter from [Agent-driven engineering](agent-driven-development.md) to your domain. Use an assistant or work by hand; the checks are the same.
 
-Write the work order with all nine fields of the [one work-order template](agent-driven-development.md#one-work-order-template). For example:
+Use all nine fields of the [work order](agent-driven-development.md#one-work-order-template):
 
 ```text
 Outcome:      GET /recipes?tag=<tag> returns only recipes whose comma-separated tags contain
@@ -356,17 +380,7 @@ In the instructor factory, Airflow owns the managed lifecycle. A stage agent can
 
 Before adding parallel agents, define input revisions, separate workspaces, budgets, and who integrates the results. Test the combined candidate after integration. Sibling agents starting from the same code and instructions do not provide independent evidence merely because there are several of them.
 
-**Optional FactoryOps / Metamachine extension:** after completing the required three-service
-product, explore the [four-concern architecture](factoryops-metamachine.md): build the
-product; build a factory that proposes verified candidate changes; operate the factory
-through evidence, budgets and human decisions; and operate the runners, sandboxes, CI
-and deployments that support both systems. Start with **one real change and one
-independent failing/passing check**, not a decorative agent dashboard. The
-[Solar System Machine](https://github.com/EASS-PART-A-2026-X/solar-system-machine/tree/a81083e)
-is an example to critique rather than a compulsory architecture. Its shared-document
-convergence does not prove shared understanding, and a textual STOP order is not the
-same as a supervisor-enforced termination. This extension is **not** a fourth EX3
-application service or a replacement for the [required narrated video](../README.md#ex3-recorded-demo-in-english-required).
+**Optional:** Once your three-service product works, try [FactoryOps](factoryops-metamachine.md) with one real change and an independent check that fails before the fix and passes after. Critique the [Solar System Machine](https://github.com/EASS-PART-A-2026-X/solar-system-machine/tree/a81083e): shared text does not prove shared understanding, and a STOP message may not stop a process. This is neither a fourth EX3 service nor a replacement for the [required narrated video](assignments-and-rules.md#ex3-recorded-demo-in-english-required).
 
 **The three controls.** This is the course's single statement of them; other pages link here. When you discuss any harness, separate:
 
@@ -409,6 +423,8 @@ Explain one candidate without consulting the assistant:
 
 For the product agent, ask the corresponding questions about its input, allowed tools, limits, output validation, and evaluation cases. The development process and the runtime agent share these engineering questions, even though their work and authority differ.
 
+For Docker reference checks and a skill comparison, see [Manifests, skills and evals](engineering-contracts.md).
+
 **Check yourself:** answer from memory, then open the answer. Ungraded.
 
 **Q1.** Candidate B differs from candidate A only in one comment line, and A's checks passed. May your evidence record say "B passed"?
@@ -445,6 +461,6 @@ Because promotion must be enforced outside the model. A stage agent reads untrus
 - The Part B worktree commands were run on 17 October 2026 (Git 2.50) against a copy of the Lecture 3 backend with the tag-filter change: `14 passed`, `exit status: 0`.
 - For coding-tool context and controls, use the official documentation in [Agent-driven engineering](agent-driven-development.md#sources-and-further-exploration).
 
-Do not point this exercise at an upstream project to generate contribution traffic. Follow the course's [open-source rules and etiquette](../README.md#contribution-etiquette), including writing maintainer-facing prose yourself.
+Do not point this exercise at an upstream project to generate contribution traffic. Follow the course's [open-source rules and etiquette](assignments-and-rules.md#contribution-etiquette), including writing maintainer-facing prose yourself.
 
 <!-- {% endraw %} -->

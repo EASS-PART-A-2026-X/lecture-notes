@@ -2,9 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Student setup](student-setup.md) · [Learning map](learning-map.md)
+[Course home](../README.md) · [Reference card](reference-card.md) · [Learning map](learning-map.md)
 
-**Use as a bridge, not a second textbook.** The course assumes basic Python. If a lecture's Predict-first question or the [readiness check](#readiness-check) exposes a gap, open the matching section, work its example and its short drill, and return to the lecture. The target is a system you can explain and debug.
+**Can a timeout tell you if Save worked?**
+
+<figure class="lesson-trace">
+  <figcaption>One click on Save</figcaption>
+  <ol>
+    <li>The frontend sends a recipe.</li>
+    <li>The backend commits the row.</li>
+    <li>The backend sends a reply.</li>
+  </ol>
+</figure>
+
+Normally the frontend receives `201 Created`.
+
+**Predict first:** Lose only the reply. After 10 seconds, what can the frontend tell you about the save?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+The row is saved in this trace, but the frontend cannot tell. A timeout only says it stopped waiting. Reload the list (a safe `GET`) before saving again. [Trace the lost reply](#failure-retries-and-asynchronous-work).
+
+</details>
+
+**Start with the [readiness check](#readiness-check) → repair one gap → return to your lecture.** If a lecture prediction already exposed the gap, go straight to that example and drill. This bridge assumes basic Python and is ungraded.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -35,16 +57,7 @@
 > - repair one gap at a time: read a worked example, predict, run, and compare your prediction with real output;
 > - write down a hypothesis before you ask a person or an assistant for help.
 
-**Predict first:** You click **Save** in the frontend, nothing happens for 10 seconds, and the page says the backend did not answer in time. Was the recipe saved?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-You cannot tell from the frontend. A timeout only says the caller stopped waiting. The backend may have committed the row before its reply was lost. Reload the list (a safe `GET`) before you save again. [Failure, retries, and asynchronous work](#failure-retries-and-asynchronous-work) draws this case step by step.
-
-</details>
-
-**How to use this page.** Everything here is ungraded. Start with the readiness check (about 10 minutes); the sections and drills are for the gaps it finds. Each skill section (shell, Git, Python, HTTP, configuration, containers, SQL, pytest, debugging) has an explanation, a worked example, a collapsed drill of 10–15 minutes with hidden answers, and a "ready for Lecture N" checkpoint. The shorter concept sections end with a question and the same kind of checkpoint. Run the drills in a scratch folder such as `~/eass-scratch`, never inside your product repository, unless a drill says otherwise.
+**How to repair a gap.** Each skill section (shell, Git, Python, HTTP, configuration, containers, SQL, pytest, debugging) has an explanation, a worked example, a collapsed drill of 10–15 minutes with hidden answers, and a "ready for Lecture N" checkpoint. The shorter concept sections end with a question and the same kind of checkpoint. Run the drills in a scratch folder such as `~/eass-scratch`, never inside your product repository, unless a drill says otherwise.
 
 | Before | Make these solid first |
 |---|---|
@@ -57,8 +70,6 @@ You cannot tell from the frontend. A timeout only says the caller stopped waitin
 | Lecture 9 | [Failure, retries, and asynchronous work](#failure-retries-and-asynchronous-work) · [Tests, evaluations, and observability](#tests-evaluations-and-observability) |
 | Lecture 10 | [A release has a data lifecycle](#a-release-has-a-data-lifecycle) · [Security boundaries](#security-boundaries) |
 | Any week | [Debug with a hypothesis](#debug-with-a-hypothesis) · [Glossary](#glossary) |
-
-Use the [visual system walkthrough](system-walkthrough.md) to connect service boundaries, validation, database commits, deadlines, and failure recovery to one user journey.
 
 ## Readiness check
 
@@ -671,6 +682,8 @@ Now look at the server terminal: each request left one access-log line, such as 
 > - say which methods are safe to repeat after a timeout, and why `POST` is not;
 > - explain how `{}`, `{"minutes": null}` and `{"minutes": 30}` differ in a `PATCH`.
 
+**Go deeper (optional):** [Further study](optional-depth.md#further-study) has readings on lost replies and end-to-end checks.
+
 ## Configuration and environment variables
 
 An **environment variable** is a name and a text value that a process receives when it starts. A child process gets a **copy** of its parent's variables; it cannot change its parent's. Python reads one with `os.getenv("AI_MODEL", "test")`, where the second argument is the default when the variable is unset. The same code can then run on your laptop, in CI and in Compose with different settings and secrets, without editing the code.
@@ -838,6 +851,8 @@ Real output with Docker Desktop 29.1 on 17 October 2026:
 > - point at an image, a container and a volume in `docker images`, `docker ps -a` and `docker volume ls`;
 > - read `-p 127.0.0.1:8080:8000` aloud as "host port 8080 on loopback forwards to container port 8000";
 > - say why the Dockerfile's server uses `--host 0.0.0.0`, and why `EXPOSE` alone publishes nothing.
+
+**Go deeper (optional):** See [Agent sandboxes](optional-depth.md#agent-sandboxes) for what a container can isolate and what a mounted folder still exposes.
 
 ## Tables, rows, and SQL
 
@@ -1014,7 +1029,7 @@ Split a component when you can explain its cohesive responsibility and the benef
 <details markdown="1">
 <summary>Check your answer</summary>
 
-The backend calls the AI service; the AI service never calls the backend. Only the backend opens `data/app.db`. A frontend or AI service that reads the database directly bypasses the validation and business rules the backend enforces, which the [course requirements](../README.md#three-service-product-requirements) rule out.
+The backend calls the AI service; the AI service never calls the backend. Only the backend opens `data/app.db`. A frontend or AI service that reads the database directly bypasses the validation and business rules the backend enforces, which the [course requirements](assignments-and-rules.md#three-service-product-requirements) rule out.
 
 </details>
 
@@ -1023,6 +1038,8 @@ The backend calls the AI service; the AI service never calls the backend. Only t
 > - draw the three services with arrows in the direction each request starts, and mark the one that writes the database;
 > - give one thing a separate service makes easier and one thing it makes harder;
 > - say why "an agent class inside the backend" does not count as the third service.
+
+**Go deeper (optional):** Use the [visual system walkthrough](optional-depth.md#system-walkthrough) to connect service boundaries, validation, database commits, deadlines, and failure recovery to one user journey.
 
 ## Failure, retries, and asynchronous work
 
@@ -1071,6 +1088,8 @@ Three lanes: frontend, backend, database. Time runs downward.
 
 Recipe Box's frontend does not retry writes automatically. When a write times out, it says the change *may* have been saved and asks the user to reload and check before trying again; [Lecture 5](../lectures/05-frontend-reliability-testing.md#translating-failures-into-words) builds that message. Reading is always safe to repeat; writing needs a plan.
 
+**Explain after:** Cover the diagram. How could one timeout and a second click on **Save** leave two rows? Which read would you use to check for the first row before trying again?
+
 Use a deadline, a selective retry policy, a small attempt limit, and backoff ([definitions](#http-json-and-contracts)). The status-to-retry policy in Lecture 9 is specific to Recipe Box's contract; another API's 429 may mean a different rate-limit policy. Read its documentation rather than copying the table blindly.
 
 For a write that must tolerate repeats, an optional **idempotency key** needs server-side semantics: bind it to a request, atomically retain the outcome, and return that outcome for a matching retry. Adding a header alone does not implement deduplication. The `Idempotency-Key` header is a widely used convention (Stripe's API, for example, returns the saved status and body for a repeated key) and an expired IETF Internet-Draft, not a finished standard ([draft status](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) and [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests), both checked 17 October 2026). It is not required in this course.
@@ -1080,7 +1099,7 @@ A queue can decouple a long task from an HTTP request, but then the product need
 <details markdown="1">
 <summary>Go deeper (optional): the end-to-end argument, with three self-check questions</summary>
 
-Read Saltzer, Reed and Clark, [*End-to-End Arguments in System Design*](https://web.mit.edu/Saltzer/www/publications/endtoend/endtoend.pdf) (ACM Transactions on Computer Systems, 1984). Its claim, in one line: a guarantee such as "this recipe was saved exactly once" can only be fully checked by the endpoints that care about it, so lower layers can help but cannot replace that check. The guiding-question format is inspired by MIT 6.1800's [reading page for this paper](https://web.mit.edu/6.1800/www/readings/07-e2e.shtml); the questions are original. More readings are in [Further study](further-study.md).
+Read Saltzer, Reed and Clark, [*End-to-End Arguments in System Design*](https://web.mit.edu/Saltzer/www/publications/endtoend/endtoend.pdf) (ACM Transactions on Computer Systems, 1984). Its claim, in one line: a guarantee such as "this recipe was saved exactly once" can only be fully checked by the endpoints that care about it, so lower layers can help but cannot replace that check. The guiding-question format is inspired by MIT 6.1800's [reading page for this paper](https://web.mit.edu/6.1800/www/readings/07-e2e.shtml); the questions are original.
 
 1. In `POST /recipes/from-text` (Lecture 7), which component can confirm that a recipe was saved, and how?
 2. Why does the backend, not the AI service, decide whether an extracted recipe is accepted?
@@ -1090,7 +1109,7 @@ Read Saltzer, Reed and Clark, [*End-to-End Arguments in System Design*](https://
 <summary>Show a model answer</summary>
 
 1. Only the backend, through its own database commit: it can return the stored row, and a later `GET /recipes` can show it. A reply that never arrived proves nothing either way.
-2. The backend owns the contract and the data. The AI service's output is an untrusted candidate, so the backend validates it like any other input before it commits, as in the [walkthrough's commit boundary](system-walkthrough.md#follow-the-commit-boundary).
+2. The backend owns the contract and the data. The AI service's output is an untrusted candidate, so the backend validates it like any other input before it commits, as in the [walkthrough's commit boundary](optional-depth.md#system-walkthrough).
 3. In the backend's database, as a second recipe. It would also repeat the model calls, which cost time and possibly money: the reason [Lecture 9](../lectures/09-failures-evals-costs.md#is-it-safe-to-repeat) forbids that retry.
 
 </details>
@@ -1111,9 +1130,9 @@ Read Saltzer, Reed and Clark, [*End-to-End Arguments in System Design*](https://
 
 Keep provider keys in the AI service, validate outside model control, and expose only the tools the task needs. Prompts and repository instructions guide behavior; application code and execution controls enforce permissions. Local classroom HTTP is a development setup; publicly deployed sensitive traffic needs an appropriate HTTPS and identity/access configuration.
 
-Before you let a coding agent run commands on your machine, set up the [Week 1 minimum](agent-sandboxes.md#week-1-minimum) from the sandboxes guide.
+Before you let a coding agent run commands on your machine, follow the [Week 1 minimum in Student setup](student-setup.md#permissions-privacy-and-cost).
 
-For a runnable counterexample, the [industry studio](industry-studio.md#lab-private-records-and-concurrent-edits) checks per-record ownership and uses an atomic version predicate to reject stale saves. Its identity is a trusted test fixture, not a login implementation.
+For a runnable counterexample, the optional [industry studio](optional-depth.md#industry-studio) checks per-record ownership and uses an atomic version predicate to reject stale saves. Its identity is a trusted test fixture, not a login implementation.
 
 **Check yourself:** Your backend's CORS settings allow only `http://localhost:5173`, a React development server ([Lecture 4](../lectures/04-browser-frontend.md#other-frameworks-and-cors)). A script on your laptop runs `curl -X DELETE localhost:8000/recipes/1`. Does CORS stop the delete?
 
@@ -1272,7 +1291,7 @@ A mock is a controlled substitute, not proof the external service behaves that w
 
 Logs describe events; metrics summarize quantities; traces connect work across a request's stages. Correlate requests with an identifier when investigating a multi-service problem. Record useful status, duration, and usage rather than secrets or raw user text. Observability supports diagnosis; it does not replace tests or access control.
 
-A structured log line is one JSON object per event, so a program can filter it as easily as you can read it. The [system walkthrough](system-walkthrough.md#diagnose-one-failure-at-a-time) uses this one:
+A structured log line is one JSON object per event, so a program can filter it as easily as you can read it. The optional [system walkthrough](optional-depth.md#system-walkthrough) uses this one:
 
 ```text
 {"request_id":"demo-001","service":"backend","event":"extract_unavailable","status":503,"duration_ms":27}
@@ -1535,7 +1554,7 @@ One line per term, with a link to where the course first teaches it. Every term 
 | Project (Compose) | Everything Compose creates for one `compose.yaml` (containers, a network and volumes), all prefixed with the project name | [Lecture 8](../lectures/08-docker-compose.md#one-file-instead-of-three-terminals) |
 | Provider | The service that answers model requests: a hosted API, or Ollama on your laptop | [Lecture 6](../lectures/06-pydantic-ai-agents.md#model-provider-coding-harness-application-agent) |
 | Pull request | A request to merge one branch into another, with the diff for review | [Lecture 1](../lectures/01-environment-git-docker-ai.md#git-and-github-commits-branches-pull-requests) |
-| Rebase | Replaying commits on top of another branch, which rewrites their ids; a rebase merge still counts as merged | [README](../README.md#what-counts-as-merged) |
+| Rebase | Replaying commits on top of another branch, which rewrites their ids; a rebase merge still counts as merged | [Assignments and rules](assignments-and-rules.md#what-counts-as-merged) |
 | Regression test | A test added for a bug you fixed, so it cannot silently return | [Lecture 2](../lectures/02-http-fastapi-pydantic.md#break-it-on-purpose) |
 | Release candidate (RC) | A version you believe is final, published so others can try it, such as `v1.0.0-rc.1` | [Lecture 10](../lectures/10-ci-security-release.md#releases) |
 | Rerun | Streamlit runs your whole script again, top to bottom, after every interaction | [Lecture 4](../lectures/04-browser-frontend.md#the-rerun-model) |

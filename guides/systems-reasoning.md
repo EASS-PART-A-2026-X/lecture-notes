@@ -2,9 +2,31 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Industry studio](industry-studio.md) · [Further study](further-study.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Delivery lab](#lab-commit-the-intent-before-delivering-the-event)
 
-**Optional depth for third-year students.** Choose one clinic after its prerequisite works. These activities deepen the existing product; they add no assignment, grading rule, paid account, broker or cloud platform. The examples, diagrams and synthetic data are original.
+*Optional · not graded* — **Does a new retry key prevent a duplicate?**
+
+<figure class="lesson-trace">
+  <figcaption>One save, no reply</figcaption>
+  <ol>
+    <li>Alice sends Hummus with key <code>intent-1</code>.</li>
+    <li>The lab stores the recipe and key together.</li>
+    <li>The reply gets lost.</li>
+  </ol>
+</figure>
+
+Repeating the same request returns the original recipe ID.
+
+**Predict first:** Alice retries with `intent-2` instead. How many recipes named Hummus does Alice have now?
+
+<details markdown="1" class="reasoning-answer">
+<summary>Check your prediction</summary>
+
+Two. The store treats a new key as a new intent, even for an identical recipe. To retry one save, reuse its key. The server must check and record it atomically with the write; a header the server ignores changes nothing.
+
+</details>
+
+**For third-year students.** Find your week in the [learning map](learning-map.md). Choose one clinic after its prerequisite works. These activities deepen the existing product without adding an assignment, grading rule, paid account, broker or cloud platform. The examples, diagrams and synthetic data are original.
 
 | Choose this clinic when… | Start after | Time estimate | Evidence to leave with |
 |---|---|---|---|
@@ -36,15 +58,6 @@ After your chosen clinic, you should be able to:
 - Separate an atomic local commit from later event delivery, including the acknowledgement-loss window.
 - Define a reliability measure from a user's outcome and state the assumptions in a fan-out calculation.
 - Explain what an average score, one successful attempt, and consistent success each establish.
-
-**Predict first:** a recipe row is committed, but its HTTP response is lost. On retry the client sends a new random idempotency key. Does the new key prevent a duplicate?
-
-<details markdown="1" class="reasoning-answer">
-<summary>Check your prediction</summary>
-
-No. A new key says “new intent”. Keep the same key while retrying the same intent, and implement the contract atomically at the server. A header the server ignores changes nothing. The lab below makes these claims observable.
-
-</details>
 
 ## One intent, repeated requests
 
@@ -81,7 +94,7 @@ The producer commits three rows together, then the relay delivers a committed ev
 
 </details>
 
-**Simpler is enough:** if your product only saves a recipe and returns it, keep the synchronous Lecture 7 flow. Introduce an outbox when a committed change must reliably initiate later work; it adds storage, replay, monitoring, cleanup and eventual consistency. Neither an outbox nor a queue is required for EX3.
+**Simpler is enough:** if your product only saves a recipe and returns it, keep the synchronous Lecture 7 flow. Introduce an outbox when a committed change must reliably initiate later work; it adds storage, replay, monitoring, cleanup and eventual consistency. Neither an outbox nor a queue is required for EX3. For competing edits to an existing row, see [Industry studio](industry-studio.md).
 
 ## Lab: commit the intent before delivering the event
 
@@ -346,6 +359,8 @@ uv run --no-project --python 3.14 python -m unittest -v
 
 For an AI-assisted save, replay protection at this final storage boundary does **not** prevent repeated upstream inference or billing. Avoid holding a database write transaction across a model call. A design that also deduplicates long-running work needs a separately specified pending/completed job lifecycle; this lab does not implement one.
 
+**Explain after:** From memory, why does changing Hummus to Soup under Alice's original key differ from a retry? Which exception and row counts distinguish this case from a replay or a second save?
+
 ### Break the guarantee, then repair it
 
 **Predict first:** remove the consumer's `if previous:` replay branch and change its insert to `INSERT OR REPLACE`. Which check detects the repeated effect?
@@ -490,7 +505,7 @@ Separate development cases from a held-out check. Do not keep rewriting the prom
 
 ## Read a primary source with a question
 
-**Reviewed 18 October 2026.** The course activities and code are original. We reviewed the linked teaching sections, engineering articles and documentation; for *The Tail at Scale* we verified the publication entry and abstract, and for τ-bench the paper's abstract/metric framing. These are starting points for deeper reading, not claims that we reproduced those systems or benchmark results. EASS has no affiliation with these institutions or companies.
+**Reviewed 18 October 2026.** The course activities and code are original. We reviewed the linked teaching sections, engineering articles and documentation; for *The Tail at Scale* we verified the publication entry and abstract, and for τ-bench the paper's abstract/metric framing. These are starting points for deeper reading, not claims that we reproduced those systems or benchmark results. EASS has no affiliation with these institutions or companies. See [Further study](further-study.md) for the course reading list.
 
 | Primary resource | Read for | Bring back one piece of evidence |
 |---|---|---|

@@ -3,6 +3,28 @@
 <!-- {% raw %} -->
 [← Course home](../README.md) · [← Previous: Lecture 10](10-ci-security-release.md)
 
+**What would convince another engineer?**
+
+<figure class="lesson-trace">
+  <figcaption>Reproduce a result</figcaption>
+  <ol>
+    <li>Name the checked revision.</li>
+    <li>Clone it into an empty folder.</li>
+    <li>Follow the runbook and read back a saved recipe.</li>
+  </ol>
+</figure>
+
+CI passes on commit A. Your demo runs A.
+
+**Predict first:** Demo commit B instead. Does A's green run cover it?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. CI checked A, not B. Match a new successful run to B's commit ID and rehearse B from a clean clone.
+
+</details>
+
 > **At a glance**
 >
 > - **When:** Mondays 28 December 2026, 4 January 2027 and 11 January 2027, 16:00 Israel time, on Zoom
@@ -12,7 +34,7 @@
 > - **Product milestone:** EX3 and open-source evidence, due Mon 11 Jan 2027, 23:59 Israel time ([deadlines](../README.md#assignments-and-deadlines))
 > - **Done when:** `v1.0.0` is tagged on a commit with green CI, and your demo starts from a clean clone of that tag
 
-No new material: you work on your own product and PRs; the instructor may reorder agenda items. Rules and deadlines live in the [course README](../README.md). Commands use Recipe Box names; substitute yours, and run them from your repository root unless a step says otherwise.
+No new material: work on your product and PRs. The instructor may reorder the agenda. See [Assignments and rules](../guides/assignments-and-rules.md) for requirements and [Home](../README.md#assignments-and-deadlines) for deadlines. Substitute your names for Recipe Box's and run commands from your repository root unless told otherwise.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -35,9 +57,18 @@ No new material: you work on your own product and PRs; the instructor may reorde
 - Repair a reproduced integration problem and show the check that detects it.
 - Explain the next respectful action for each upstream review, with the student retaining authorship of maintainer-facing text.
 
+**Predict:** The host reaches the backend, but the frontend container uses `BACKEND_URL=http://localhost:8000`. Can it load recipes?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. `localhost` points to the frontend itself. [Triage step 3](#integration-triage-path) exposes the wrong address.
+
+</details>
+
 Use the [learning map's recovery path](../guides/learning-map.md#when-you-are-behind) when several symptoms share one prerequisite failure.
 
-**Optional clinic station:** use the [industry studio](../guides/industry-studio.md) for a reproduced defect, a reviewable repair and a five-minute individual explanation. Choose the station that addresses a current product gap; no extra submission is required.
+**Optional clinic station:** use the [industry studio](../guides/optional-depth.md#industry-studio) for a reproduced defect, a reviewable repair and a five-minute individual explanation. Choose the station that addresses a current product gap; no extra submission is required.
 
 ### What you bring
 
@@ -54,6 +85,8 @@ Use the [learning map's recovery path](../guides/learning-map.md#when-you-are-be
 5. Review-reply workshop (playbook below): you draft replies; peers comment on tone.
 6. Stalled-PR rescue: the group suggests next steps for one quiet PR.
 7. Write a status, next action and date for each PR. Unfinished Lecture 10 items (the runbook, the security review) also fit here.
+
+**Explain after:** From memory, which check isolated the first failing boundary? Why didn't container health catch it? What passed after the repair?
 
 ### Integration triage path
 
@@ -116,7 +149,7 @@ Ungraded practice for Meeting 13, in Meetings 11 and 12. A partner picks any com
 
 **Nudging a stalled PR.** First fix what is yours: failing CI, conflicts, an unsigned contributor license agreement (CLA), a missing template item. Wait as long as the project asks, or at least a week after the last activity. Then post one short comment: what is ready, what you checked, one easy question. No mass tagging, no repeated pings, no deadline pressure such as "I need this merged for a course".
 
-**When to pivot.** Start another viable contribution in parallel when a maintainer declines the change, the issue is fixed elsewhere, or a nudge goes unanswered close to the deadline. Keep the original PR open unless asked to close it. Pivoting adds attempts; it never lowers the bar: only [merged PRs count](../README.md#what-counts-as-merged), and the [etiquette rules](../README.md#contribution-etiquette) still apply. Opening a new PR? Re-check the star count on the day you open it.
+**When to pivot.** Start another viable contribution in parallel when a maintainer declines the change, the issue is fixed elsewhere, or a nudge goes unanswered close to the deadline. Keep the original PR open unless asked to close it. Pivoting adds attempts; it never lowers the bar: only [merged PRs count](../guides/assignments-and-rules.md#what-counts-as-merged), and the [etiquette rules](../guides/assignments-and-rules.md#contribution-etiquette) still apply. Opening a new PR? Re-check the star count on the day you open it.
 
 ## Meeting 12 · Demo rehearsal, troubleshooting and evidence review
 
@@ -127,6 +160,15 @@ Ungraded practice for Meeting 13, in Meetings 11 and 12. A partner picks any com
 - Follow the runbook from a clean checkout, rather than relying on an existing terminal or editor session.
 - Demonstrate a user flow, one controlled outage, and recovery while preserving the expected data.
 - Check the model/configuration used for the demonstration and explain the limits of the evaluation evidence.
+
+**Predict:** A PR shows `MERGED` into an integration branch. Can you count it yet?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. [Show the change](#evidence-review) on the main development branch, possibly under a new commit ID after a squash or rebase.
+
+</details>
 
 Use [engineering foundations](../guides/engineering-foundations.md#a-release-has-a-data-lifecycle) to distinguish a restart, reset, rollback, and restore. These are rehearsal questions, not additional submission requirements.
 
@@ -144,6 +186,8 @@ Use [engineering foundations](../guides/engineering-foundations.md#a-release-has
 4. Peer feedback with the [form below](#peer-feedback-form), in words, not scores.
 5. Explain one design decision and its trade-off, then a [formative check-off](#formative-check-off) with two question-bank questions.
 6. Evidence review with the instructor, then a troubleshooting queue.
+
+**Explain after:** Without notes, how did you prove the PR landed on the main development branch and the recording plays signed out, without an access request?
 
 ### Demo rehearsal checklist
 
@@ -179,14 +223,14 @@ Use [engineering foundations](../guides/engineering-foundations.md#a-release-has
 7. **Clean up**, in `fresh-check` with the same shell: `docker compose down -v`, then `unset COMPOSE_PROJECT_NAME` and `cd ..`, so later `docker compose` commands in this terminal target your dev stack again.
 8. **Close the loop.** If the rehearsal needed fixes: in your working copy, commit and push them, wait until `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)" --json status,conclusion` shows `completed` and `success`, then tag the next candidate (`v1.0.0-rc.2`) on that SHA and rehearse again. If nothing needed fixing, that green SHA is your `v1.0.0`.
 
-**Record the mandatory English-narrated product demonstration:** use the same verified
-product revision from the rehearsal for a 4-7-minute target screen recording. Narrate
-purpose, real browser workflow, the three application services and persistence, the
-AI feature (real or test model, labelled), one deliberate failure and recovery, and
-final revision/CI/evaluation evidence. Review it once from beginning to end. Check
-the link as a grader would, without login or an access request; redact tokens and
-private records. The [README video contract](../README.md#ex3-recorded-demo-in-english-required)
-is authoritative. FactoryOps is optional and may be shown *after* the product flow.
+**Record the mandatory English-narrated product demonstration:** use the verified
+revision from rehearsal. Aim for 4–7 minutes of screen recording. Explain the purpose,
+three application services and persistence as you show a real browser workflow.
+Show the validated AI request (label the real or test model), one deliberate failure
+and recovery, the revision, green CI, dated evaluation results and one limitation.
+Review the whole recording. Redact tokens and private records. Check playback
+signed out, without an access request. The [video requirements](../guides/assignments-and-rules.md#ex3-recorded-demo-in-english-required)
+are authoritative. FactoryOps is optional and may be shown *after* the product flow.
 
 ### Peer feedback form
 
@@ -202,7 +246,7 @@ Ungraded and in words; copy it into a message or a shared document. Inspired by 
 
 Use [Submission evidence](../guides/submission-evidence.md) for compact EX1–EX3 criteria and worked examples of what an observation does and does not prove.
 
-A grader follows the path in the [README](../README.md#working-method-ai-use-assessment-and-reproducibility). Walk it yourself first:
+Walk the [grader's path](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility) yourself first:
 
 - [ ] `.env.example` lists every setting without real values; `git check-ignore -v .env` names your ignore rule.
 - [ ] `docker compose up --build` starts all three services; `docker compose ps` shows them healthy.
@@ -218,7 +262,7 @@ A grader follows the path in the [README](../README.md#working-method-ai-use-ass
 
 ### Evidence review
 
-For each PR in your [evidence table](../README.md#evidence-table):
+For each PR in your [evidence table](../guides/assignments-and-rules.md#evidence-table):
 
 ```bash
 gh repo view OWNER/REPO --json stargazerCount,licenseInfo,isFork,defaultBranchRef
@@ -226,7 +270,7 @@ gh pr view PR_URL --json state,mergedAt,baseRefName,mergeCommit
 gh api repos/OWNER/REPO/compare/MERGE_SHA...DEFAULT_BRANCH --jq .status
 ```
 
-A PR passes when `state` is `MERGED` and `baseRefName` is the project's main development branch: `main`, `master` (as in FastAPI), or a documented equivalent; the `defaultBranchRef` name is usually that branch. After a merge into another branch, the third command must print `ahead` or `identical`; `behind` or `diverged` means not on the main branch yet. Stars change: your evidence is the dated snapshot taken when you opened the PR ([qualifying repositories](../README.md#qualifying-repositories)).
+A PR passes when `state` is `MERGED` and `baseRefName` is the project's main development branch: `main`, `master` (as in FastAPI), or a documented equivalent; the `defaultBranchRef` name is usually that branch. After a merge into another branch, the third command must print `ahead` or `identical`; `behind` or `diverged` means not on the main branch yet. Stars change: your evidence is the dated snapshot taken when you opened the PR ([qualifying repositories](../guides/assignments-and-rules.md#qualifying-repositories)).
 
 **Predict:** your PR merged into a `dev` branch as commit M. Draw `main` for each answer the third command can print, and decide whether M is on `main`.
 
@@ -250,7 +294,7 @@ The command compares M (base) with the main branch (head) and says where the bra
 
 </details>
 
-If a squash or rebase promotion makes this print `diverged` although your change landed, link the commit on the main development branch that contains your change and ask the instructor. The README's rule is what counts: an integration-branch merge counts only after you show the change [landed on the main development branch](../README.md#what-counts-as-merged).
+If a squash or rebase promotion makes this print `diverged` although your change landed, link the commit on the main development branch that contains your change and ask the instructor. An integration-branch merge counts only after you show the change [landed on the main development branch](../guides/assignments-and-rules.md#what-counts-as-merged).
 
 ## Meeting 13 · Final demos and individual technical discussion
 
@@ -262,7 +306,16 @@ If a squash or rebase promotion makes this print `diverged` although your change
 - Explain one failure, one design tradeoff, and one limitation without repeating an assistant's summary.
 - Show the existing assignment and contribution evidence, and distinguish merged, released, and deployed states.
 
-The [individual-understanding prompts](../guides/learning-map.md#individual-understanding) are practice for this discussion; grading remains as stated in the course guide.
+**Predict:** Does `201` with `TestModel` prove the ingredients match the paste?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+No. The backend saved a recipe, but the stand-in can supply placeholder ingredients. Check real outputs against expected ingredients.
+
+</details>
+
+Use the [individual-understanding prompts](../guides/learning-map.md#individual-understanding) for practice. See [Assignments and rules](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility) for assessment.
 
 ### What you bring
 
@@ -276,9 +329,11 @@ The [individual-understanding prompts](../guides/learning-map.md#individual-unde
 2. Individual technical discussion: questions from several topics below, including your PRs. Partners answer separately.
 3. Close: EX3 and open-source evidence are due at 23:59 Israel time today ([deadlines](../README.md#assignments-and-deadlines)), via the submission channel provided by the instructor.
 
+**Explain after:** Practice individually without notes or an assistant. What caused one failure? What did the user see? How did you verify recovery? Name one remaining limitation.
+
 ## Individual technical discussion · question bank
 
-For the instructor; students may practice with it. "Listen for" lists what a good answer mentions; "show me where" in the student's code is the best follow-up. No scores or weights: assessment criteria are in the README.
+For the instructor; students may practice with it. "Listen for" lists what a good answer mentions; "show me where" in the student's code is the best follow-up. No scores or weights: see the [assessment criteria](../guides/assignments-and-rules.md#working-method-ai-use-assessment-and-reproducibility).
 
 **Practise like this:** attempt each question out loud first, without notes or an assistant, then open it and compare. A question you could not start goes on your "look it up" list.
 
@@ -381,7 +436,7 @@ For the instructor; students may practice with it. "Listen for" lists what a goo
 <details markdown="1">
 <summary>Q13. Why is the AI a separate service? Would a Redis container count instead?</summary>
 
-**Listen for:** Own process, contract and tests, called over HTTP; an in-backend agent class or Redis does not count ([requirements](../README.md#three-service-product-requirements)).
+**Listen for:** Own process, contract and tests, called over HTTP; an in-backend agent class or Redis does not count ([requirements](../guides/assignments-and-rules.md#three-service-product-requirements)).
 
 </details>
 
@@ -526,7 +581,7 @@ For the instructor; students may practice with it. "Listen for" lists what a goo
 <details markdown="1">
 <summary>Q32. The backend saved a recipe, but the response was lost on the way back. What does the user see, and is clicking again safe?</summary>
 
-**Listen for:** The row is committed, but the frontend got no complete reply, so the outcome is *unknown* to it: the UI says the change may have been saved and asks the user to reload and check, rather than "failed". Clicking again is not safe by default: `POST` is not idempotent, so a blind retry can create a duplicate; that is why the frontend never retries writes automatically. Reloading the list shows the truth; an idempotency key would be the stronger fix. See [the commit boundary](../guides/system-walkthrough.md#follow-the-commit-boundary).
+**Listen for:** The row is committed, but the frontend got no complete reply, so the outcome is *unknown* to it: the UI says the change may have been saved and asks the user to reload and check, rather than "failed". Clicking again is not safe by default: `POST` is not idempotent, so a blind retry can create a duplicate; that is why the frontend never retries writes automatically. Reloading the list shows the truth; an idempotency key would be the stronger fix. See [the commit boundary](../guides/optional-depth.md#system-walkthrough).
 
 </details>
 
@@ -535,7 +590,7 @@ For the instructor; students may practice with it. "Listen for" lists what a goo
 - [Contributing to a project](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project) (GitHub Docs)
 - [gh pr view](https://cli.github.com/manual/gh_pr_view), [gh search prs](https://cli.github.com/manual/gh_search_prs) and [gh run list](https://cli.github.com/manual/gh_run_list) (GitHub CLI manual)
 - [Compare two commits](https://docs.github.com/en/rest/commits/commits#compare-two-commits) (GitHub REST API)
-- [Further study](../guides/further-study.md): the course sites and research behind the check-offs and peer-feedback forms (optional)
+- [Further study](../guides/optional-depth.md#further-study): the course sites and research behind the check-offs and peer-feedback forms (optional)
 
 ---
 

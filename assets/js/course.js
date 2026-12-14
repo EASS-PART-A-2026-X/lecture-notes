@@ -192,13 +192,26 @@
     scrollers.forEach(region => region.addEventListener("scroll", () => fade(region), {passive: true}));
     watchOverflow(scrollers, fade);
 
-    // Authors give every diagram region role, label and tabindex; drop the tab stop while the
-    // diagram fits.
+    // Keep the caption hint and keyboard access in sync with actual diagram overflow.
     const diagrams = [...main.querySelectorAll(".course-diagram .diagram-scroll")];
     diagrams.forEach(region => { if (region.hasAttribute("tabindex")) region.dataset.focusable = ""; });
     watchOverflow(diagrams, region => {
+      const scrollable = overflows(region);
+      const caption = region.closest(".course-diagram").querySelector("figcaption");
+      if (caption) {
+        let hint = caption.querySelector(".screen-only");
+        // Even a dedicated phone layout can be wider than the available space.
+        if (scrollable && !hint && region.querySelector("picture")) {
+          hint = document.createElement("span");
+          hint.className = "screen-only";
+          hint.textContent = "Scroll the diagram sideways.";
+          caption.append(" ", hint);
+        }
+        // Override width-based guesses on screen; print still hides .screen-only.
+        if (hint) hint.style.display = scrollable ? "inline" : "none";
+      }
       if (!("focusable" in region.dataset)) return;
-      if (overflows(region)) region.tabIndex = 0;
+      if (scrollable) region.tabIndex = 0;
       else region.removeAttribute("tabindex");
     });
   }
@@ -416,12 +429,17 @@
   // registers its DOMContentLoaded listener first (it loads synchronously in <head>).
   function afterTheme() {
     // Current page: the theme removes the link's href and only styles it. Restore the link and
-    // say "current page", so it is announced, reachable and keeps its sidebar group label.
+    // say "current page", so it is announced and reachable.
     const active = document.querySelector("#site-nav .nav-list-link.active");
     if (active) {
       if (!active.hasAttribute("href")) active.setAttribute("href", location.pathname);
       active.setAttribute("aria-current", "page");
     }
+
+    // The theme opens active ancestors on load but updates aria-expanded only on clicks.
+    document.querySelectorAll("#site-nav .nav-list-item > .nav-list-expander").forEach(button => {
+      button.setAttribute("aria-expanded", String(button.parentElement.classList.contains("active")));
+    });
 
     // Mobile menu: name what the button controls, and let Escape close it.
     const menuButton = document.getElementById("menu-button");

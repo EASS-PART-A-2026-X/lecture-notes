@@ -2,11 +2,33 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Models and AI literacy](models-and-ai-literacy.md) · [Agents](agent-driven-development.md) · [Agent sandboxes](agent-sandboxes.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Latency experiment](#latency-experiment)
 
-**Read the core path before Lecture 6; revisit measurements in Lecture 9.** The hands-on routes are optional. No GPU, model download, paid account, or extra service is required for assessment. If hardware or access is limited, use the worked trace and supplied measurement examples below. The required application still has the same three responsibilities.
+*Optional · not graded* — **Where does the extra wait come from?**
 
-> **Before you start:** the **core path** is about 20 minutes: [The path from text to tokens](#the-path-from-text-to-tokens), [What inference actually does](#what-inference-actually-does), the first prediction of the [Latency experiment](#latency-experiment), and the route table in [Use a local model in your AI service](#use-a-local-model-in-your-ai-service). Everything else on this page is an optional deep dive or an optional hands-on route, and is marked that way.
+<figure class="lesson-trace">
+  <figcaption>One warm request</figcaption>
+  <ol>
+    <li>The app sends a prompt.</li>
+    <li>The model reads it (prefill).</li>
+    <li>The model generates a reply (decode).</li>
+  </ol>
+</figure>
+
+At the lab's assumed rates, reading 4,000 input tokens takes 2 seconds. Generating 200 output tokens takes 5 seconds.
+
+**Predict first:** Double only the input. Which time changes? Does a longer prompt give the model permission to save?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+Prefill doubles to 4 seconds because the model reads twice as many tokens. Decode stays at 5 seconds at the fixed rate; queue and load delays are unchanged. In a real model, the stored attention data (KV cache) grows and each decode step sees more context, so measure both stages. Neither a longer prompt nor a different server changes the agent's allowed tools or the backend's authority to save.
+
+</details>
+
+**Before Lecture 6; revisit measurements in Lecture 9.** No GPU, model download, paid account or extra service is required for assessment. With limited hardware or access, use the worked trace and supplied measurements. The three application responsibilities stay the same.
+
+> **Before you start:** allow about 20 minutes for this guide's core path: [Text to tokens](#the-path-from-text-to-tokens), [What inference actually does](#what-inference-actually-does), the first [latency prediction](#latency-experiment) and the [route table](#use-a-local-model-in-your-ai-service). The deep dives and hands-on routes are optional.
 
 <details markdown="1" class="lecture-toc">
 <summary>On this page</summary>
@@ -27,22 +49,11 @@
 
 </details>
 
-**Optional:** [Visual inference engineering](inference-engineering.md) explains the main optimization methods with ten original diagrams, worked examples and predict-then-reveal exercises. Use it alongside Lectures 6–10.
-
-**Optional; not graded:** [From weights to verified work](weights-to-verified-work.md) connects these ideas in a complete demo class: browser game decisions, native inference, training, Linux, an agent repair, and independent checks. A standard-library Python route works without downloading a model.
-
 ## Learning checkpoint
 
 Be able to trace text → tokens → model computation → generated tokens → validated application result. Explain why a larger context consumes resources, why an HTTP-compatible endpoint may still fail an agent task, and why local inference does not sandbox generated code.
 
-**Predict first:** if you keep the same model but double the prompt length, which stages do more work? Does changing the model server also grant the model permission to write your database?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-**Prefill** does more work: the model must process every prompt token, and the KV cache that holds them grows, so memory use rises too. **Decode** work per output token barely changes if the answer stays the same length, although each step now attends over a longer context. Load and queue time do not depend on your prompt. And **no**: a model server only turns tokens into tokens. What the model may *do* is decided by the application code around it (the agent loop's registered tools and the backend's checks), whichever server you point it at.
-
-</details>
+For background, see [Models and AI literacy](models-and-ai-literacy.md). Compare the [coding agent's tools](agent-driven-development.md) with the limits enforced by [agent sandboxes](agent-sandboxes.md).
 
 ## The path from text to tokens
 
@@ -408,7 +419,7 @@ In Lecture 8, `ai-service` runs in a container. Inside it, `localhost` is the co
 
 On the host itself, use `http://172.17.0.1:11434` for `curl` from now on. If a host firewall such as `ufw` is active, it may block the containers; allow port 11434 only from the Docker subnets rather than opening it to everyone. The course staff could not test option (b) on 17 October 2026 (no Linux machine); the two verification checks in step 5 are your evidence.
 
-**(c) Ollama as a Compose service.** Run the model server as infrastructure next to your three application services. It is **not** your third service ([README](../README.md#three-service-product-requirements)), and it publishes no port:
+**(c) Ollama as a Compose service.** Run the model server as infrastructure next to your three application services. It is **not** your third service ([product requirements](assignments-and-rules.md#three-service-product-requirements)), and it publishes no port:
 
 <figure class="file-example" markdown="1">
 <figcaption><span class="file-example-action">Optional example</span> <span class="file-example-path">compose.override.yaml</span></figcaption>
@@ -529,6 +540,8 @@ Record: runtime/version, model ID or digest, quantization, hardware, context/out
 
 **Completion evidence:** explain the request path and two resource limits; show one actual response or clearly label analysis of the supplied example; name one compatibility check and one authority boundary. Report hardware limitations as findings rather than buying equipment.
 
+**Explain after:** From memory, which timing would isolate the extra work of a longer prompt? Why might the first token arrive later even if prefill took exactly as long?
+
 ## Quick quiz
 
 <details markdown="1">
@@ -560,6 +573,8 @@ No. Generated text is not execution. If a harness executes it, safety depends on
 </details>
 
 ## Sources
+
+**Go deeper (optional):** [Visual inference engineering](inference-engineering.md) covers optimization with ten diagrams and worked predictions for Lectures 6–10. [From weights to verified work](weights-to-verified-work.md) connects game decisions, native inference, training, Linux and a verified agent repair in one class, with a standard-library Python route requiring no model download.
 
 Architecture: [Attention Is All You Need](https://arxiv.org/abs/1706.03762) and Hugging Face's LLM course chapters on [Transformer architectures](https://huggingface.co/learn/llm-course/chapter1/6) and [text generation inference](https://huggingface.co/learn/llm-course/chapter1/8). Serving research: [PagedAttention](https://arxiv.org/abs/2309.06180). Quantization: the [llama.cpp quantize README](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md). Runtime instructions and API details are linked at the relevant steps above; check them against the installed release before teaching.
 

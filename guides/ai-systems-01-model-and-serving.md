@@ -2,7 +2,50 @@
 
 <!-- {% raw %} -->
 
-[Course home](../README.md) · [Learning map](learning-map.md) · [Local inference](local-inference.md) · [Visual inference engineering](inference-engineering.md) · [Part 2 · RL and rollouts](ai-systems-02-rl-and-rollouts.md)
+[Course home](../README.md) · [Optional depth](optional-depth.md) · [Capacity lab](#lab-find-the-bottleneck-and-check-multi-hop-drift)
+
+*Optional · not graded* — **What caps the number of recipes saved per minute?**
+
+<figure class="lesson-trace">
+  <figcaption>One Recipe Box save</figcaption>
+  <ol>
+    <li>A user clicks Save.</li>
+    <li>The frontend sends a request.</li>
+    <li>The backend saves the recipe.</li>
+  </ol>
+</figure>
+
+At 40 clicks per minute, the backend is at capacity: 15 saves per minute.
+
+**Predict first:** Double only the clicks to 80 per minute. How many more recipes can the backend save?
+
+<details markdown="1">
+<summary>Check your prediction</summary>
+
+None. Every save goes through the same backend, so the limit stays at 15 per minute. Count completed saves, not clicks.
+
+The slowest stage also caps useful work in the lab: `goodput <= min(inference, sandboxes, graders, learner)`. If sandboxes are full, extra inference GPUs can sit idle.
+
+</details>
+
+> **Optional; not graded:** This three-part mini-series sits **outside** the EASS Class X syllabus. It adds zero deadlines, assignments, GPUs, or paid accounts. Finish your [Recipe Box milestones](learning-map.md) first, then read these three sessions as a simple map of how real-world AI systems work from end to end.
+
+<details markdown="1" class="lecture-toc">
+<summary>On this page</summary>
+
+- [The knowledge graph: five connected parts](#the-knowledge-graph-five-connected-parts)
+- [How Recipe Box maps to a frontier AI system](#how-recipe-box-maps-to-a-frontier-ai-system)
+- [All 13 lifecycle stages in four simple phases](#all-13-lifecycle-stages-in-four-simple-phases)
+- [Explore how the field progressed](#explore-how-the-field-progressed)
+- [How the 16-layer stack fits underneath](#how-the-16-layer-stack-fits-underneath)
+- [Deep dive: building vs. serving a model](#deep-dive-building-vs-serving-a-model)
+- [NVIDIA examples: from weights to running agents](#nvidia-examples-from-weights-to-running-agents)
+- [Sharing reading work across different models](#sharing-reading-work-across-different-models)
+- [Lab: find the bottleneck and check multi-hop drift](#lab-find-the-bottleneck-and-check-multi-hop-drift)
+- [Quick quiz](#quick-quiz)
+- [Sources](#sources)
+
+</details>
 
 <nav class="aisys-hero" aria-label="AI Systems 3-part series">
   <div class="aisys-hero-eyebrow">
@@ -16,18 +59,7 @@
   </ol>
 </nav>
 
-> **Optional; not graded:** This three-part mini-series sits **outside** the EASS Class X syllabus. It adds zero deadlines, assignments, GPUs, or paid accounts. Finish your Recipe Box milestones first, then read these three sessions as a simple map of how real-world AI systems work from end to end.
-
 **You will be able to:** trace the five-node knowledge graph that connects data, weights, serving, sandboxes, and grading; explain all 13 lifecycle stages without jargon; compute a tiny toy training budget by hand; explain with tiny numbers how DeepSeek and Kimi cut compute (MoE), memory (MLA, sparse and linear attention), and training risk (MuonClip); spot why adding GPUs fails when sandboxes are slow; and see how *Plato's Key* and *Speculative Encoding* let different models share reading work.
-
-**Predict first:** Imagine your Recipe Box backend can save `15` recipes per minute, while your fast frontend can click `40` times per minute. If you add a second identical frontend server (`80` clicks/min), how many more recipes get saved per minute?
-
-<details markdown="1">
-<summary>Check your prediction</summary>
-
-Zero more: you still save `15` recipes per minute. The system as a whole can never move faster than its slowest link. In AI systems, the exact same rule holds across four machine pools: `goodput <= min(inference, sandboxes, graders, learner)`. Adding inference GPUs while sandboxes are the bottleneck leaves GPUs sitting idle.
-
-</details>
 
 <details markdown="1">
 <summary>Terms used on this page (plain English)</summary>
@@ -66,23 +98,6 @@ Zero more: you still save `15` recipes per minute. The system as a whole can nev
 - **Scalar, vector, matrix, transpose (`ᵀ`), &amp; identity (`I`):** a *scalar* is one plain number (like `0.9`); a *vector* is one short list of numbers (like one token's notes); a *matrix* is a rectangular grid of numbers; adding `ᵀ` flips a horizontal list vertical so lengths multiply cleanly into scores; and `I` is the "do-nothing" diagonal identity matrix (`1`s on the diagonal, `0`s elsewhere).
 - **Frobenius norm (`||A − B||_F`) &amp; closed-form:** `||A − B||_F` simply measures the total squared error gap between grid `A` and grid `B` (like plain root-mean-square error summed over every cell); *closed-form* means one direct algebra formula finds the best rotation in a single calculation without running a training loop.
 - **Key (`K`), Value (`V`), &amp; kernel fusion:** each past token leaves a *Key* label ("what topic am I about?") and a *Value* summary ("what details I hold") inside the `KV` cache; *kernel fusion* packs several tiny GPU math steps into one faster GPU routine so memory is read once instead of three times.
-
-</details>
-
-<details markdown="1" class="lecture-toc">
-<summary>On this page</summary>
-
-- [The knowledge graph: five connected parts](#the-knowledge-graph-five-connected-parts)
-- [How Recipe Box maps to a frontier AI system](#how-recipe-box-maps-to-a-frontier-ai-system)
-- [All 13 lifecycle stages in four simple phases](#all-13-lifecycle-stages-in-four-simple-phases)
-- [Explore how the field progressed](#explore-how-the-field-progressed)
-- [How the 16-layer stack fits underneath](#how-the-16-layer-stack-fits-underneath)
-- [Deep dive: building vs. serving a model](#deep-dive-building-vs-serving-a-model)
-- [NVIDIA examples: from weights to running agents](#nvidia-examples-from-weights-to-running-agents)
-- [Sharing reading work across different models](#sharing-reading-work-across-different-models)
-- [Lab: find the bottleneck and check multi-hop drift](#lab-find-the-bottleneck-and-check-multi-hop-drift)
-- [Quick quiz](#quick-quiz)
-- [Sources](#sources)
 
 </details>
 
@@ -186,6 +201,8 @@ Engineers split the stack into layers (`L0`–`L15`) so you can upgrade one laye
 - **`L11`–`L15` (Brains &amp; Grading):** Orchestrators (Ray, Monarch), RL engines (verl, AReaL, Prime-RL, slime), Environments (Harbor, OpenEnv), Graders (Inspect AI), and user apps.
 
 ## Deep dive: building vs. serving a model
+
+For a single request on your own machine, see [Local inference](local-inference.md).
 
 ### Worked-by-hand: how much math does pretraining do?
 For a standard dense model, total training math operations follow a simple rule of thumb: `C ≈ 6 · N · D` (`N` = number of weights, `D` = number of training tokens; forward pass is `~2ND`, backward pass is `~4ND`).
@@ -494,6 +511,8 @@ Remember the pipeline law: `goodput <= min(inference, sandboxes, graders, learne
 
 </div>
 </div>
+
+**Explain after:** Without the bars, explain why adding inference GPUs left goodput at 15/min. Which stage would you measure first on a real cluster, and what would you count?
 
 ## Quick quiz
 

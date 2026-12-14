@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-labelledby="t d">
+  <title id="t">Only the backend commits a recipe</title>
+  <desc id="d">The UI sends pasted text to the backend. After checking the input, the backend asks the AI service to extract a recipe. The candidate goes back to the backend for validation. Rejected input, an unavailable AI service or an invalid candidate means no write. The backend commits a valid recipe to its own database before replying to the UI with the saved ID. A lost reply does not undo the commit.</desc>
+  <defs>
+    <marker id="flow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#1d4e89"/>
+    </marker>
+    <marker id="proposal" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#22616b"/>
+    </marker>
+    <marker id="commit" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#2a6a47"/>
+    </marker>
+    <marker id="failure" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+      <path d="M0 0 L11 6 L0 12 Z" fill="#9b2c2c"/>
+    </marker>
+  </defs>
+  <rect width="640" height="400" fill="#ffffff"/>
+  <!-- A 480-unit grid keeps 24-unit labels at 14.4 px when the plate is 288 px wide. -->
+  <g transform="scale(1.33333333)" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" font-size="24" fill="#0f1e3a" stroke-width="2.5" text-anchor="middle">
+    <g fill="#f7f5ef">
+      <rect x="8" y="8" width="50" height="118" rx="6" stroke="#1d4e89"/>
+      <rect x="135" y="8" width="123" height="118" rx="6" stroke="#1d4e89"/>
+      <rect x="402" y="8" width="70" height="118" rx="6" stroke="#22616b"/>
+      <rect x="88" y="190" width="186" height="64" rx="6" stroke="#2a6a47"/>
+      <rect x="300" y="190" width="172" height="64" rx="6" stroke="#9b2c2c"/>
+    </g>
+    <g fill="none" stroke="#1d4e89">
+      <path d="M59 84 H132" marker-end="url(#flow)"/>
+      <path d="M259 43 H399" marker-end="url(#flow)"/>
+      <path d="M401 110 H261" stroke="#22616b" marker-end="url(#proposal)"/>
+      <path d="M181 127 V187" stroke="#2a6a47" marker-end="url(#commit)"/>
+      <path d="M225 127 V160 Q225 166 231 166 H380 Q386 166 386 172 V187" stroke="#9b2c2c" marker-end="url(#failure)"/>
+      <path d="M181 255 V280 Q181 286 175 286 H39 Q33 286 33 280 V129" marker-end="url(#flow)"/>
+    </g>
+    <text x="33" y="75" font-weight="700">UI</text>
+    <text x="96" y="47">send<tspan x="96" dy="26">text</tspan></text>
+    <text x="196" y="62" font-weight="700">Backend<tspan x="196" dy="26">checks</tspan></text>
+    <text x="330" y="32">ask</text>
+    <text x="437" y="75" font-weight="700">AI</text>
+    <text x="330" y="73">return<tspan x="330" dy="26">candidate</tspan></text>
+
+    <text x="142" y="163">pass</text>
+    <text x="181" y="217" font-weight="700">Commit to<tspan x="181" dy="26">backend DB</tspan></text>
+    <text x="107" y="277">reply with ID</text>
+    <text x="328" y="156">reject or AI down</text>
+    <text x="386" y="230" font-weight="700">No write</text>
+  </g>
+</svg>
